@@ -2,8 +2,8 @@
 //
 // Timeline:
 //   1. Black screen for START_DELAY ms.
-//   2. Every column drips down at its own speed and start time, so columns are
-//      different lengths. Characters don't slide: each new one appears below the
+//   2. Every column drips down at the same speed but from its own start time, so
+//      columns are different lengths. Characters don't slide: each new one appears below the
 //      previous one, and every visible character keeps scrambling. The whole tail
 //      stays lit, with no gaps, until that column's drip reaches the bottom of the screen.
 //   3. Then the top of the column falls too, so the whole column slides off the
@@ -35,15 +35,12 @@ const INK = '#f1eee8'
 const ACCENT_FALLBACK = '#ff6a2b' // overridden by the --accent CSS variable
 
 const START_DELAY = 600
-const DRIP_DELAY_MAX = 650 // columns start falling at different times...
-const DRIP_MIN = 1100 // ...and take this long (min/max ms) to reach the bottom
-const DRIP_MAX = 2000
+const DRIP_DELAY_MAX = 650 // columns start falling at different times, so they're different lengths
+const FALL_MS = 580 // all rain (heads and tails) falls at one speed: this long to cross the screen
 const ORANGE_HEAD = 0.22 // chance a column's leading character is orange
 const ORANGE_DROP = 0.4 // chance a column carries an orange droplet behind its head
 const NAME_COVER = 0.004 // a cell stays if any meaningful part of it overlaps the name
 const BRIGHTNESS = 0.8 // every character shares one brightness (no gradient)
-const TAIL_SPEED_MIN = 1.3 // the column's top end falls 1.3-1.9x as fast as its head did
-const TAIL_SPEED_MAX = 1.9
 const SETTLE_START = 35 // ms between changes when a cell starts settling
 const SETTLE_STOP = 230 // once the interval grows past this, the cell stops
 const SOLID_MS = 380 // time for the stopped name cells to fill in solid
@@ -91,9 +88,8 @@ export class AsciiEngine {
   private interval = new Float32Array(0)
   private mult = new Float32Array(0)
   private colDelay = new Float32Array(0)
-  private colSpeed = new Float32Array(0) // rows per ms
+  private speed = 0 // rows per ms, shared by every column's head and tail
   private colDrain = new Float64Array(0) // when the drip hit the bottom (0 = not yet)
-  private colTailSpeed = new Float32Array(0) // rows per ms the column's top end falls at
   private colHead = new Int32Array(0) // current head row of each drip
   private colOrangeA = new Int16Array(0) // distance behind the head of orange characters (-1 = none)
   private colOrangeB = new Int16Array(0)
@@ -191,9 +187,8 @@ export class AsciiEngine {
     this.nameAt = new Float32Array(n)
 
     this.colDelay = new Float32Array(cols)
-    this.colSpeed = new Float32Array(cols)
+    this.speed = rows / FALL_MS
     this.colDrain = new Float64Array(cols)
-    this.colTailSpeed = new Float32Array(cols)
     this.colHead = new Int32Array(cols).fill(-1)
     this.colOrangeA = new Int16Array(cols)
     this.colOrangeB = new Int16Array(cols)
@@ -202,8 +197,6 @@ export class AsciiEngine {
       this.colOrangeB[c] = Math.random() < ORANGE_DROP ? 3 + Math.floor(Math.random() * 16) : -1
       // Squaring biases toward early starts so the screen fills quickly, with a few late drips.
       this.colDelay[c] = Math.random() ** 2 * DRIP_DELAY_MAX
-      this.colSpeed[c] = rows / (DRIP_MIN + Math.random() * (DRIP_MAX - DRIP_MIN))
-      this.colTailSpeed[c] = this.colSpeed[c] * (TAIL_SPEED_MIN + Math.random() * (TAIL_SPEED_MAX - TAIL_SPEED_MIN))
     }
 
     this.buildNameMask()
@@ -344,12 +337,12 @@ export class AsciiEngine {
     let active = 0
 
     for (let c = 0; c < cols; c++) {
-      const head = Math.floor((elapsed - this.colDelay[c]) * this.colSpeed[c])
+      const head = Math.floor((elapsed - this.colDelay[c]) * this.speed)
       this.colHead[c] = head
       if (head >= rows && !this.colDrain[c]) this.colDrain[c] = t
       const drain = this.colDrain[c]
       // Once the head is off the bottom, the column's top end falls too: rows above `tail` are cleared.
-      const tail = drain ? Math.floor((t - drain) * this.colTailSpeed[c]) : 0
+      const tail = drain ? Math.floor((t - drain) * this.speed) : 0
       if (tail < rows) active++
 
       for (let r = 0; r < rows; r++) {
