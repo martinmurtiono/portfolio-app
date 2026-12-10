@@ -1,0 +1,25 @@
+/* Full-screen pages stacked in a track; the track slides one screen at a time. */
+.pages {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  overflow: clip; /* never scrolls natively: focus or anchors can't knock pages out of place */
+  touch-action: none; /* swipes are handled in App; [data-scroll] areas opt back in */
+}
+
+.pages__track {
+  transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1); /* MOVE_MS in App.tsx */
+}
+
+.pages__page {
+  height: 100svh;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pages__track {
+    transition: none;
+  }
+}

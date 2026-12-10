@@ -5,7 +5,8 @@
   --text: #9a968e;
   --text-h: #f1eee8;
   --bg: #000;
-  --accent: #ff6a2b;
+  --accent: #ff0000;
+/*  --accent: #ff6a2b; */
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
