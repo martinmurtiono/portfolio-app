@@ -32,7 +32,7 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace'
 const SCRAMBLE = '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'
 const DENSE = '#@%&$8BWM'
 const INK = '#f1eee8'
-const ACCENT_FALLBACK = '#ff6a2b' // overridden by the --accent CSS variable
+const ACCENT_FALLBACK = '#ff0000' // overridden by the --accent CSS variable
 
 const START_DELAY = 600
 const DRIP_DELAY_MAX = 650 // columns start falling at different times, so they're different lengths

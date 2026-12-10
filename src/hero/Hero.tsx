@@ -1,20 +1,20 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { profile, tabs, type TabId } from '../content'
+import { useEffect, useRef, useState } from 'react'
+import { pages, profile } from '../content'
 import { Icon } from '../Icon'
 import { AsciiEngine } from './asciiEngine'
+import { CommandBar, Tabs, useNav } from '../nav/nav'
 import { DotGrid } from './DotGrid'
 import './hero.css'
 
 type Props = {
-  activeTab: TabId
-  onTabSelect: (id: TabId) => void
+  onRevealed: () => void // the intro has finished; the page can be navigated
 }
 
-export function Hero({ activeTab, onTabSelect }: Props) {
+export function Hero({ onRevealed }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nameRef = useRef<HTMLHeadingElement>(null)
   const engineRef = useRef<AsciiEngine | null>(null)
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const { page } = useNav()
   const [nameShown, setNameShown] = useState(false)
   const [revealed, setRevealed] = useState(false)
 
@@ -25,7 +25,10 @@ export function Hero({ activeTab, onTabSelect }: Props) {
       nameEl: nameRef.current!,
       instant: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       onNameShow: () => setNameShown(true),
-      onDone: () => setRevealed(true),
+      onDone: () => {
+        setRevealed(true)
+        onRevealed()
+      },
     })
     engineRef.current = engine
     engine.start()
@@ -37,17 +40,8 @@ export function Hero({ activeTab, onTabSelect }: Props) {
       window.removeEventListener('keydown', skip)
       engine.destroy()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the intro runs once
   }, [])
-
-  // Arrow keys move between tabs (standard tablist behaviour).
-  const onTabKey = (e: KeyboardEvent, index: number) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
-    e.preventDefault()
-    const next = (index + step + tabs.length) % tabs.length
-    onTabSelect(tabs[next].id)
-    tabRefs.current[next]?.focus()
-  }
 
   const focusable = revealed ? 0 : -1
 
@@ -56,7 +50,7 @@ export function Hero({ activeTab, onTabSelect }: Props) {
       className={`hero${nameShown ? ' is-name-shown' : ''}${revealed ? ' is-revealed' : ''}`}
       onClick={() => engineRef.current?.skip()}
     >
-      <DotGrid visible={revealed} />
+      <DotGrid visible={revealed && page === 0} />
 
       <nav className="hero__nav" aria-label="Elsewhere" aria-hidden={!revealed}>
         {profile.links.map((link) => (
@@ -68,7 +62,7 @@ export function Hero({ activeTab, onTabSelect }: Props) {
       </nav>
 
       <div className="hero__content">
-        <h1 ref={nameRef} className="hero__name">
+        <h1 ref={nameRef} className="hero__name" tabIndex={-1} data-page-focus>
           <span>{profile.firstName}</span> <span>{profile.lastName}</span>
         </h1>
 
@@ -84,35 +78,13 @@ export function Hero({ activeTab, onTabSelect }: Props) {
             </p>
             <p className="hero__bio">{profile.bio}</p>
           </div>
+
+          <CommandBar />
         </div>
       </div>
 
       <div className="hero__bottom" aria-hidden={!revealed}>
-        <div className="hero__tabs" role="tablist" aria-label="Sections">
-          {tabs.map((tab, index) => [
-            index > 0 && <span key={`sep-${tab.id}`} className="hero__tab-sep" aria-hidden="true" />,
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[index] = el
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${tab.id}`}
-              aria-selected={activeTab === tab.id}
-              aria-controls={`panel-${tab.id}`}
-              tabIndex={revealed && activeTab === tab.id ? 0 : -1}
-              className="hero__tab"
-              onClick={() => onTabSelect(tab.id)}
-              onKeyDown={(e) => onTabKey(e, index)}
-            >
-              <span className="hero__tab-label">{tab.label}</span>
-              <span className="hero__tab-v" aria-hidden="true" style={{ animationDelay: `${index * 0.2}s` }}>
-                V
-              </span>
-            </button>,
-          ])}
-        </div>
+        <Tabs from={1} to={pages.length} dir="down" focusable={revealed} />
       </div>
 
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />

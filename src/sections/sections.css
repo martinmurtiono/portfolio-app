@@ -1,13 +1,42 @@
-.sections {
+/* A full-screen section: top tabs / scrolling content / command bar + bottom tabs. */
+.section {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  padding: 1.25rem 0;
+  background: #000;
+}
+
+.section__top:empty {
+  display: none; /* nothing above the first section but Home, so this rarely applies */
+}
+
+.section__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.section__inner,
+.section__cmd {
   box-sizing: border-box;
   width: min(1200px, 100% - 2.5rem);
   margin: 0 auto;
-  padding: 5rem 0 6rem;
-  min-height: 100svh; /* tall enough that scrolling to it puts it at the top */
-  scroll-margin-top: 1rem;
+}
+.section__inner {
+  padding: clamp(1rem, 6vh, 4rem) 0 1rem;
 }
 
-.sections__title {
+.section__bottom {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.section__title {
+  outline: none; /* focus target after moving here; not interactive */
   margin: 0 0 2rem;
   font-family: var(--mono);
   font-size: 0.85rem;

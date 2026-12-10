@@ -49,3 +49,6 @@ export const tabs = [
 ] as const
 
 export type TabId = (typeof tabs)[number]['id']
+
+// Full-screen pages, in scroll order. `cmd` is what the command bar types to get there.
+export const pages = [{ id: 'home', label: 'Home', cmd: '~' }, ...tabs.map((t) => ({ ...t, cmd: t.id }))] as const

@@ -87,7 +87,7 @@ export function DotGrid({ visible }: { visible: boolean }) {
   useEffect(() => {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
-    const accent = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--accent'), [255, 106, 43])
+    const accent = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--accent'), [255, 0, 0])
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     let w = 0
