@@ -1,0 +1,9 @@
+services:
+  portfolio:
+    build: .
+    image: portfolio-app
+    container_name: portfolio-app
+    ports:
+      # Bind on all interfaces so other devices on the LAN can reach it
+      - "0.0.0.0:${PORT:-8080}:80"
+    restart: unless-stopped
