@@ -1,4 +1,4 @@
-import type { IconName } from './content'
+export type IconName = 'github' | 'linkedin' | 'mail'
 
 const PATHS: Record<IconName, string> = {
   // GitHub mark (Octicons, MIT)

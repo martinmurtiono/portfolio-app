@@ -1,14 +1,23 @@
 // Edit this file to change what the site shows.
 
-export type IconName = 'github' | 'linkedin' | 'mail'
+import type { IconName } from './components/Icon'
 
-export const profile = {
+export type Profile = {
+  firstName: string
+  lastName: string
+  role: string
+  location: string
+  bio: string
+  links: { label: string; href: string; icon: IconName }[]
+}
+
+export const profile: Profile = {
   firstName: 'Martin',
   lastName: 'Murtiono',
   role: 'Software Engineer',
   location: 'Austin, TX',
   bio: 'I design and build reliable, fast software end to end — from backend systems and APIs to interfaces people actually enjoy using.',
-  links: [{ label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' as IconName }],
+  links: [{ label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' }],
 }
 
 export type Project = {
@@ -16,7 +25,7 @@ export type Project = {
   description: string
   tags: string[]
   href: string
-  /** Shows a "Try it out" button that opens the app in a live Android emulator (see src/demo). */
+  /** Shows a "Try it out" button that opens the app in a live Android emulator (see features/demo). */
   interactive?: boolean
 }
 
@@ -41,7 +50,9 @@ export const projects: Project[] = [
   },
 ]
 
-export const experience = [
+export type Experience = { role: string; company: string; period: string; summary: string }
+
+export const experience: Experience[] = [
   {
     role: 'Software Engineer',
     company: 'Company',
@@ -50,7 +61,9 @@ export const experience = [
   },
 ]
 
-export const skills = [
+export type SkillGroup = { group: string; items: string[] }
+
+export const skills: SkillGroup[] = [
   { group: 'Languages', items: ['TypeScript', 'Python', 'Go'] },
   { group: 'Frontend', items: ['React', 'CSS', 'Canvas'] },
   { group: 'Backend', items: ['Node.js', 'PostgreSQL', 'Docker'] },
@@ -62,7 +75,8 @@ export const tabs = [
   { id: 'skills', label: 'Skills' },
 ] as const
 
-export type TabId = (typeof tabs)[number]['id']
+export type Tab = (typeof tabs)[number]
+export type TabId = Tab['id']
 
 // Full-screen pages, in scroll order. `cmd` is what the command bar types to get there.
 export const pages = [{ id: 'home', label: 'Home', cmd: '~' }, ...tabs.map((t) => ({ ...t, cmd: t.id }))] as const

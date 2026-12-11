@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { prefersReducedMotion } from '../../lib/motion'
 
 // Background grid of small gray dots that react to the pointer: dots grow and
 // whiten as the pointer gets closer, breathing gently, and fade back slowly.
@@ -88,7 +89,7 @@ export function DotGrid({ visible }: { visible: boolean }) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const accent = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--accent'), [255, 0, 0])
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
 
     let w = 0
     let h = 0

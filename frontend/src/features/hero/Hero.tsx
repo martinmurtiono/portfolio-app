@@ -1,34 +1,40 @@
-import { useEffect, useRef, useState } from 'react'
-import { pages, profile } from '../content'
-import { Icon } from '../Icon'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Icon } from '../../components/Icon'
+import { pages, profile } from '../../content'
+import { prefersReducedMotion } from '../../lib/motion'
+import { CommandBar } from '../navigation/CommandBar'
+import { useNavState } from '../navigation/NavContext'
+import { Tabs } from '../navigation/Tabs'
 import { AsciiEngine } from './asciiEngine'
-import { CommandBar, Tabs, useNav } from '../nav/nav'
 import { DotGrid } from './DotGrid'
 import './hero.css'
 
 type Props = {
-  onRevealed: () => void // the intro has finished; the page can be navigated
+  /** The intro has finished; the site can be navigated. */
+  onRevealed: () => void
 }
 
 export function Hero({ onRevealed }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nameRef = useRef<HTMLHeadingElement>(null)
   const engineRef = useRef<AsciiEngine | null>(null)
-  const { page } = useNav()
+  const { page } = useNavState()
   const [nameShown, setNameShown] = useState(false)
   const [revealed, setRevealed] = useState(false)
 
+  const finish = useEffectEvent(() => {
+    setRevealed(true)
+    onRevealed()
+  })
+
+  // The intro runs once, on mount.
   useEffect(() => {
-    const canvas = canvasRef.current!
     const engine = new AsciiEngine({
-      canvas,
+      canvas: canvasRef.current!,
       nameEl: nameRef.current!,
-      instant: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      instant: prefersReducedMotion(),
       onNameShow: () => setNameShown(true),
-      onDone: () => {
-        setRevealed(true)
-        onRevealed()
-      },
+      onDone: finish,
     })
     engineRef.current = engine
     engine.start()
@@ -40,7 +46,6 @@ export function Hero({ onRevealed }: Props) {
       window.removeEventListener('keydown', skip)
       engine.destroy()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the intro runs once
   }, [])
 
   const focusable = revealed ? 0 : -1

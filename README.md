@@ -14,6 +14,25 @@ browser ──▶ nginx (frontend container, :8080)
               └── /emulator/   ──▶ ../emulator-orchestrator (live Android demo)
 ```
 
+## Frontend layout
+
+```
+frontend/src/
+  main.tsx, App.tsx     entry point; App composes the pages, navigation and the demo dialog
+  content.ts            everything the site says (profile, projects, experience, skills): edit this
+  components/           small shared components (Icon)
+  lib/                  plain helpers (formatting, reduced-motion check)
+  styles/global.css     fonts, colours, base styles
+  features/
+    navigation/         page-to-page navigation: context, usePageNavigation, usePageGestures, CommandBar, Tabs
+    hero/               the intro: ASCII rain (asciiEngine), dot grid background, Hero
+    sections/           Projects, Experience, Skills pages
+    demo/               the live Android demo: DemoScreen, its /try/<slug> route, and the orchestrator clients
+```
+
+Each feature keeps its components, hooks and CSS together. `features/demo/emulatorSession.ts` and
+`scrcpyPlayer.ts` are copies of `../emulator-orchestrator/client/`: keep them identical.
+
 ## Develop
 
 ```sh

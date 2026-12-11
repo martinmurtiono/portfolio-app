@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Project } from '../content'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Project } from '../../content'
+import { formatTime } from '../../lib/format'
+import { DemoStatus } from './DemoStatus'
 import { EmulatorSession, type EmulatorSessionState } from './emulatorSession'
 import { ScrcpyPlayer, type PlayerState } from './scrcpyPlayer'
+import { useCountdown } from './useCountdown'
 import './demo.css'
 
 /** Where the emulator orchestrator is served from (nginx in production, the Vite proxy in development). */
@@ -9,8 +12,13 @@ const API_BASE = '/emulator'
 /** How long to wait for the first video frame before offering a retry. */
 const VIDEO_TIMEOUT_MS = 15_000
 
+type Props = {
+  project: Project
+  onClose: () => void
+}
+
 /** Full-screen page that borrows an emulator from the orchestrator and shows it inside a phone frame. */
-export default function DemoScreen({ project, onClose }: { project: Project; onClose: () => void }) {
+export default function DemoScreen({ project, onClose }: Props) {
   const [session, setSession] = useState<EmulatorSessionState>({ state: 'connecting' })
   const [stream, setStream] = useState<PlayerState>({ state: 'connecting' })
   const [stuck, setStuck] = useState(false) // ready, but no frame after VIDEO_TIMEOUT_MS
@@ -35,15 +43,19 @@ export default function DemoScreen({ project, onClose }: { project: Project; onC
     }
   }, [attempt])
 
+  // Focus starts on the close button, as in any dialog.
   useEffect(() => {
     closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      // Escape closes the demo (the player leaves it alone; every other key typed on the phone goes to it).
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
+
+  // Escape closes the demo (the player leaves it alone; every other key typed on the phone goes to it).
+  const onEscape = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') onClose()
+  })
+  useEffect(() => {
+    window.addEventListener('keydown', onEscape)
+    return () => window.removeEventListener('keydown', onEscape)
+  }, [])
 
   const uri = session.state === 'ready' ? session.uri : null
   // Once the phone is ready, stream it onto the canvas.
@@ -98,7 +110,7 @@ export default function DemoScreen({ project, onClose }: { project: Project; onC
             />
             {!showing && (
               <div className="phone__status" aria-live="polite">
-                <StatusText session={session} stream={stream} stuck={stuck} onRetry={retry} />
+                <DemoStatus session={session} stream={stream} stuck={stuck} onRetry={retry} />
               </div>
             )}
             <span className="phone__camera" aria-hidden="true" />
@@ -115,91 +127,4 @@ export default function DemoScreen({ project, onClose }: { project: Project; onC
       </div>
     </div>
   )
-}
-
-function StatusText({
-  session,
-  stream,
-  stuck,
-  onRetry,
-}: {
-  session: EmulatorSessionState
-  stream: PlayerState
-  stuck: boolean
-  onRetry: () => void
-}) {
-  switch (session.state) {
-    case 'connecting':
-      return <p>Finding you a phone…</p>
-    case 'queued':
-      return (
-        <p>
-          You're #{session.position} in line
-          {session.estimatedWaitSeconds ? <>, about {formatTime(session.estimatedWaitSeconds)}</> : null}.
-        </p>
-      )
-    case 'starting':
-      return (
-        <p>
-          Booting your phone…
-          {session.estimatedWaitSeconds ? <> (about {formatTime(session.estimatedWaitSeconds)})</> : null}
-        </p>
-      )
-    case 'ready':
-      if (stream.state === 'failed' || stuck)
-        return (
-          <>
-            <p className="is-error">{stream.state === 'failed' ? stream.reason : "The phone is running, but its video isn't reaching your browser."}</p>
-            <button type="button" onClick={onRetry}>
-              Try again
-            </button>
-          </>
-        )
-      return <p>Connecting video…</p>
-    case 'busy':
-      return <p>{session.message}</p>
-    case 'ended':
-      return (
-        <>
-          <p>{endMessages[session.reason] ?? 'This session has ended.'}</p>
-          <button type="button" onClick={onRetry}>
-            Start a new session
-          </button>
-        </>
-      )
-    case 'error':
-      return (
-        <>
-          <p>{session.message}</p>
-          <button type="button" onClick={onRetry}>
-            Try again
-          </button>
-        </>
-      )
-  }
-}
-
-const endMessages: Record<string, string> = {
-  expired: "Time's up.",
-  inactive: 'Session ended after being idle.',
-  boot_failed: "The phone didn't start.",
-  emulator_exited: 'The phone stopped unexpectedly.',
-  shutdown: 'The demo server is restarting.',
-}
-
-/** Seconds until `until`, updated every second; null when there is no deadline. */
-function useCountdown(until: Date | null): number | null {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!until) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [until])
-  return until ? Math.max(0, Math.round((until.getTime() - now) / 1000)) : null
-}
-
-function formatTime(seconds: number) {
-  const m = Math.floor(seconds / 60)
-  const s = String(seconds % 60).padStart(2, '0')
-  return `${m}:${s}`
 }
