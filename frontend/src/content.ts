@@ -17,7 +17,10 @@ export const profile: Profile = {
   role: 'Software Engineer',
   location: 'Austin, TX',
   bio: 'I design and build reliable, fast software end to end — from backend systems and APIs to interfaces people actually enjoy using.',
-  links: [{ label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' }],
+  links: [
+    { label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/martin-murtiono-a95291182/', icon: 'linkedin' }
+  ],
 }
 
 export type Project = {
