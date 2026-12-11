@@ -8,9 +8,10 @@ type Nav = {
   hint: string // dim suggestion while a tab is hovered or focused
   setHint: (hint: string) => void
   go: (page: number) => void // type `cd <page>`, then move there
+  openDemo: (slug: string) => void // show a project's live demo (src/demo)
 }
 
-export const NavContext = createContext<Nav>({ page: 0, typed: null, hint: '', setHint: () => {}, go: () => {} })
+export const NavContext = createContext<Nav>({ page: 0, typed: null, hint: '', setHint: () => {}, go: () => {}, openDemo: () => {} })
 export const useNav = () => useContext(NavContext)
 
 /** `~ $ cd <section>` — shows the hovered tab as a hint, or the command being typed. Decorative: the tabs are the real links. */

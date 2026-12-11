@@ -14,6 +14,8 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
+    // android-emulator-webrtc 2.0.1 ships no "main"/"types" entry; see the alias in vite.config.ts.
+    "paths": { "android-emulator-webrtc": ["./node_modules/android-emulator-webrtc/dist/index.d.ts"] },
     "jsx": "react-jsx",
 
     /* Linting */

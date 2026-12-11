@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { pages } from './content'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { pages, projects, projectSlug } from './content'
 import { Hero } from './hero/Hero'
 import { NavContext } from './nav/nav'
 import { SectionPage } from './sections/Sections'
@@ -11,6 +11,15 @@ const MOVE_MS = 800 // the slide between pages (matches .pages__track in app.css
 const WHEEL_THRESHOLD = 40 // px of wheel travel that counts as "scroll to the next page"
 const WHEEL_QUIET_MS = 180 // after a move, wheel events are ignored until they pause this long (trackpad inertia)
 const SWIPE_PX = 50 // touch travel that counts as a swipe
+
+// Loaded only when someone opens a demo: the emulator client is much bigger than the rest of the site.
+const DemoScreen = lazy(() => import('./demo/DemoScreen'))
+
+/** The interactive project for a /try/<slug> path, if there is one. */
+function demoFromPath() {
+  const slug = /^\/try\/([^/]+)\/?$/.exec(location.pathname)?.[1]
+  return projects.find((p) => p.interactive && projectSlug(p) === slug) ?? null
+}
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -31,6 +40,33 @@ function App() {
   const revealedRef = useRef(false)
   const timersRef = useRef<number[]>([])
   const pageEls = useRef<(HTMLDivElement | null)[]>([])
+  const [demo, setDemo] = useState(demoFromPath)
+  const demoRef = useRef(demo !== null) // while a demo is open, page navigation is off (keys belong to the phone)
+  const demoOpener = useRef<HTMLElement | null>(null)
+
+  // The demo is its own URL (/try/<slug>), so Back closes it and the link can be shared.
+  const openDemo = useCallback((slug: string) => {
+    demoOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    history.pushState({ demo: slug }, '', `/try/${slug}`)
+    setDemo(demoFromPath())
+  }, [])
+  const closeDemo = useCallback(() => {
+    if (history.state?.demo) history.back() // popstate below clears it
+    else {
+      history.replaceState(null, '', '/')
+      setDemo(null)
+    }
+  }, [])
+  useEffect(() => {
+    const onPop = () => setDemo(demoFromPath())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  useEffect(() => {
+    demoRef.current = demo !== null
+    // Give focus back to the "Try it out" button that opened the demo.
+    if (!demo) demoOpener.current?.focus({ preventScroll: true })
+  }, [demo])
 
   /** Type `cd <page>` into the command bar; once it's typed, slide to that page. */
   const go = (target: number) => {
@@ -82,7 +118,7 @@ function App() {
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return // pinch-zoom
+      if (e.ctrlKey || demoRef.current) return // pinch-zoom, or the demo is open
       if (canScrollInside(e.target, e.deltaY)) return
       e.preventDefault()
       const now = performance.now()
@@ -101,7 +137,7 @@ function App() {
     }
 
     const onKey = (e: KeyboardEvent) => {
-      if (!revealedRef.current || e.altKey || e.ctrlKey || e.metaKey) return
+      if (!revealedRef.current || demoRef.current || e.altKey || e.ctrlKey || e.metaKey) return
       const down = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)
       const up = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)
       if (down || up) {
@@ -115,7 +151,7 @@ function App() {
     }
 
     const onTouchStart = (e: TouchEvent) => {
-      touch = e.touches.length === 1 ? { y: e.touches[0].clientY, target: e.target } : null
+      touch = e.touches.length === 1 && !demoRef.current ? { y: e.touches[0].clientY, target: e.target } : null
     }
     const onTouchEnd = (e: TouchEvent) => {
       if (!touch) return
@@ -140,8 +176,8 @@ function App() {
   }, [])
 
   return (
-    <NavContext.Provider value={{ page, typed, hint, setHint, go }}>
-      <main className="pages">
+    <NavContext.Provider value={{ page, typed, hint, setHint, go, openDemo }}>
+      <main className="pages" inert={demo !== null}>
         <div className="pages__track" style={{ transform: `translateY(${-page * 100}svh)` }}>
           {pages.map((p, index) => (
             <div
@@ -171,6 +207,11 @@ function App() {
       <p className="visually-hidden" aria-live="polite">
         {revealed && page > 0 ? `${pages[page].label} section` : ''}
       </p>
+      {demo && (
+        <Suspense fallback={null}>
+          <DemoScreen key={projectSlug(demo)} project={demo} onClose={closeDemo} />
+        </Suspense>
+      )}
     </NavContext.Provider>
   )
 }

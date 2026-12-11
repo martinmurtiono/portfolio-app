@@ -1,5 +1,25 @@
 # portfolio-app
 
+## Tests
+
+Browser tests for the site and the live app demo, with [Playwright](https://playwright.dev). The emulator
+orchestrator is mocked (`e2e/mock-orchestrator.ts`), so they need no Docker, emulator or network: the API is
+answered from scripted session states, and the stream WebSocket plays a few seconds of real scrcpy video
+recorded from the emulator (`e2e/fixtures/phone.scrcpy`), so decoding, clicks, taps, the wheel and typing all go
+through the real player (`src/demo/scrcpyPlayer.ts`), and the tests check the exact messages the phone gets.
+
+```sh
+npx playwright install chromium   # once
+npm run test:e2e                  # starts its own dev server on :5199; desktop and mobile (Pixel 7)
+npm run test:e2e -- --headed      # watch it
+npm run test:e2e -- -g "session states" --project=desktop
+PW_CHANNEL=chrome npm run test:e2e   # use the installed Google Chrome
+npx playwright show-trace test-results/<test>/trace.zip   # after a failure
+```
+
+Needs Node 20 or newer (like the rest of the project).
+
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

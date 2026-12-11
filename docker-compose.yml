@@ -7,3 +7,6 @@ services:
       # Bind on all interfaces so other devices on the LAN can reach it
       - "0.0.0.0:${PORT:-8080}:80"
     restart: unless-stopped
+    # Lets nginx reach the emulator orchestrator on this host (location /emulator/).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

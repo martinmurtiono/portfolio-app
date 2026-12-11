@@ -11,13 +11,27 @@ export const profile = {
   links: [{ label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' as IconName }],
 }
 
+export type Project = {
+  name: string
+  description: string
+  tags: string[]
+  href: string
+  /** Shows a "Try it out" button that opens the app in a live Android emulator (see src/demo). */
+  interactive?: boolean
+}
+
+/** URL-safe id for a project, used in /try/<slug>. */
+export const projectSlug = (p: Project) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
 // Placeholder content for the tabs below the hero: replace with the real thing.
-export const projects = [
+export const projects: Project[] = [
   {
-    name: 'Project name',
-    description: 'One or two sentences on what it does and why it matters.',
-    tags: ['TypeScript', 'React'],
-    href: '',
+    name: 'GorillaLifts',
+    description:
+      'An Android workout tracker: log sets, reps and weight by day, browse an exercise library, and work out one-rep maxes and how to load the bar.',
+    tags: ['Kotlin', 'Android', 'Room', 'Jetpack Navigation'],
+    href: 'https://github.com/martinmurtiono/GorillaLifts',
+    interactive: true,
   },
   {
     name: 'Another project',

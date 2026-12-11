@@ -1,10 +1,11 @@
-import { experience, pages, projects, skills, type TabId } from '../content'
-import { CommandBar, Tabs } from '../nav/nav'
+import { experience, pages, projects, projectSlug, skills, type TabId } from '../content'
+import { CommandBar, Tabs, useNav } from '../nav/nav'
 import './sections.css'
 
 /** One full-screen section: tabs to the pages above at the top, the command bar and tabs to the pages below at the bottom. */
 export function SectionPage({ index }: { index: number }) {
   const tab = pages[index] as { id: TabId; label: string }
+  const { openDemo } = useNav()
   return (
     <section id={tab.id} aria-labelledby={`${tab.id}-title`} className="section">
       <div className="section__top">
@@ -29,6 +30,11 @@ export function SectionPage({ index }: { index: number }) {
                       <li key={t}>{t}</li>
                     ))}
                   </ul>
+                  {p.interactive && (
+                    <button type="button" className="card__try" onClick={() => openDemo(projectSlug(p))}>
+                      <span aria-hidden="true">▶ </span>Try it out
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
