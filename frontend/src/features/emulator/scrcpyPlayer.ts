@@ -1,14 +1,14 @@
 /**
- * Browser player for the orchestrator's scrcpy stream: shows the phone's screen on a <canvas> and sends
- * touches, mouse clicks, the wheel and the keyboard back. No dependencies; copy it next to emulatorSession.ts.
+ * Browser player for the emulator's scrcpy stream: shows the phone's screen on a <canvas> and sends
+ * touches, mouse clicks, the wheel and the keyboard back. No dependencies.
  *
- *   const player = new ScrcpyPlayer(canvas, session.uri, (state) => render(state))
+ *   const player = new ScrcpyPlayer(canvas, STREAM_URL, (state) => render(state))
  *   player.back()    // Android's Back button
  *   player.close()   // when the dialog closes
  *
- * Everything goes over one WebSocket on the page's own origin (see the orchestrator's gateway.ts), so it
- * works wherever the page loads: no WebRTC, UDP or TURN. Frames are H.264, decoded with WebCodecs
- * (Chrome/Edge 94+, Firefox 130+, Safari 16.4+).
+ * Everything goes over one WebSocket on the page's own origin (the backend's /api/emulator/stream, which relays
+ * it to the phone), so it works wherever the page loads: no WebRTC, UDP or TURN. Frames are H.264, decoded with
+ * WebCodecs (Chrome/Edge 94+, Firefox 130+, Safari 16.4+).
  */
 
 export type PlayerState =
@@ -72,11 +72,11 @@ export class ScrcpyPlayer {
   private pointers = new Map<number, bigint>()
   private cleanup: (() => void)[] = []
 
-  /** @param gatewayUri the session's `uri` from EmulatorSession (…/e/<id>) */
-  constructor(canvas: HTMLCanvasElement, gatewayUri: string, onState: (s: PlayerState) => void) {
+  /** @param streamUrl the stream's WebSocket, absolute or relative to the page (e.g. /api/emulator/stream) */
+  constructor(canvas: HTMLCanvasElement, streamUrl: string, onState: (s: PlayerState) => void) {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })!
-    this.url = gatewayUri.replace(/^http/, 'ws').replace(/\/+$/, '') + '/api/v1/emulator/scrcpy'
+    this.url = new URL(streamUrl, location.href).href.replace(/^http/, 'ws')
     this.onState = onState
     if (typeof VideoDecoder === 'undefined') {
       this.closed = true

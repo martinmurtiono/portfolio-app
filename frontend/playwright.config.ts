@@ -1,11 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Browser tests for the site and the live app demo. The emulator orchestrator is mocked in every test
-// (e2e/mock-orchestrator.ts), so nothing but this app's dev server is needed.
+// Browser tests for the site and the live app demo. The backend's emulator API is mocked in every test
+// (e2e/mock-emulator-api.ts), so nothing but this app's dev server is needed.
 //
-//   npm run test:e2e                 # headless
-//   npm run test:e2e -- --headed     # watch it
-//   PW_CHANNEL=chrome npm run test:e2e   # use the installed Google Chrome instead of Playwright's Chromium
+//   npm run test:e2e                              # headless
+//   npm run test:e2e -- --headed --workers=1      # watch it, one test (one window) at a time
+//   npm run test:e2e -- --ui                      # Playwright's UI: pick tests, step through them
+//   PW_CHANNEL=chrome npm run test:e2e            # the installed Google Chrome instead of Playwright's Chromium:
+//                                                 # still headless (add --headed), in fresh windows with a
+//                                                 # temporary profile, never your open Chrome
 
 const PORT = Number(process.env.PW_PORT ?? 5199)
 const channel = process.env.PW_CHANNEL || undefined

@@ -1,4 +1,4 @@
-import { expect, openProjects, test } from './mock-orchestrator'
+import { expect, openProjects, test } from './mock-emulator-api'
 
 test('home page loads with name and section tabs', async ({ page }) => {
   await page.goto('/')

@@ -11,7 +11,7 @@ type Props = {
 }
 
 /** What the phone's screen says while there's nothing to show: waiting in line, booting, connecting, or what went wrong. */
-export function DemoStatus({ session, stream, stuck, onRetry }: Props) {
+export function EmulatorStatus({ session, stream, stuck, onRetry }: Props) {
   switch (session.state) {
     case 'connecting':
       return <p>Finding you a phone…</p>

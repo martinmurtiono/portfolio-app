@@ -1,4 +1,4 @@
-import { expect, test, view } from './mock-orchestrator'
+import { expect, test, view } from './mock-emulator-api'
 
 // The demo screen at different sizes: header, phone and controls must not overlap or run off screen,
 // and the phone screen keeps the emulator's 9:20 shape. Uses a queued session, so no video is needed.
@@ -12,9 +12,9 @@ const sizes = [
 ]
 
 for (const size of sizes) {
-  test(`demo layout fits: ${size.name} ${size.width}x${size.height}`, async ({ page, orchestrator }, info) => {
+  test(`demo layout fits: ${size.name} ${size.width}x${size.height}`, async ({ page, emulator }, info) => {
     test.skip(info.project.name !== 'desktop', 'one pass over all sizes is enough')
-    orchestrator.script(view.queued(1))
+    emulator.script(view.queued(1))
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toContainText('in line')

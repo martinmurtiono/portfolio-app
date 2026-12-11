@@ -1,6 +1,5 @@
 services:
-  # The site: nginx serving the built React app, and forwarding /api/ to the backend and /emulator/ to the
-  # emulator orchestrator.
+  # The site: nginx serving the built React app, and forwarding /api/ to the backend.
   frontend:
     build:
       context: .
@@ -13,9 +12,6 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    # Lets nginx reach the emulator orchestrator on this host (location /emulator/).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   # The API (/api/…). Not published: only nginx, on this compose network, can reach it.
   backend:
@@ -30,3 +26,8 @@ services:
         required: false
     environment:
       PORT: "3000"
+      # The emulator orchestrator (../emulator-orchestrator) on this host, for the live demo. Only the backend
+      # talks to it; set TRUSTED_PROXY_HOPS=1 there (the backend tells it each visitor's IP).
+      ORCHESTRATOR_URL: ${ORCHESTRATOR_URL:-http://host.docker.internal:8090}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

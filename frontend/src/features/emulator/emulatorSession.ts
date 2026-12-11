@@ -1,45 +1,47 @@
 /**
- * Browser helper for the portfolio: asks the orchestrator for an emulator, waits in line if needed,
- * keeps the session alive, and gives back the `uri` to stream the phone from (with scrcpyPlayer.ts).
- * No dependencies; copy it into the portfolio app.
+ * Asks the site's backend for an Android emulator to try an app on, waits in line if needed, keeps the session alive, and
+ * says when the phone is ready to stream (with scrcpyPlayer.ts, from STREAM_URL).
  *
- *   const session = new EmulatorSession('https://example.com/emulator', (s) => render(s))
+ * The backend (/api/emulator) does all the talking to whatever runs the phones; the session itself is an httpOnly
+ * cookie, so nothing here (or in page scripts) ever holds a credential.
+ *
+ *   const session = new EmulatorSession((s) => render(s))
  *   await session.start()
- *   // s.state === 'ready'  →  new ScrcpyPlayer(canvas, s.uri, onState)
+ *   // s.state === 'ready'  →  new ScrcpyPlayer(canvas, STREAM_URL, onState)
  *   session.end()  // when the dialog closes
  */
+
+const API = '/api/emulator'
+/** The phone's screen and input, over a WebSocket on the site's own origin. */
+export const STREAM_URL = `${API}/stream`
 
 export type EmulatorSessionState =
   | { state: 'connecting' }
   | { state: 'busy'; message: string }
   | { state: 'queued'; position: number; estimatedWaitSeconds?: number }
   | { state: 'starting'; estimatedWaitSeconds?: number }
-  | { state: 'ready'; uri: string; expiresAt: Date }
+  | { state: 'ready'; expiresAt: Date }
   | { state: 'ended'; reason: string }
   | { state: 'error'; message: string }
 
-interface SessionView {
-  id: string
+/** The backend's answer about a session (backend/src/emulator/routes.ts). */
+type EmulatorView = {
   state: 'queued' | 'starting' | 'ready' | 'ended'
   position?: number
   estimatedWaitSeconds?: number
-  gatewayPath?: string
   expiresAt?: string
   endReason?: string
   heartbeatIntervalSeconds: number
 }
 
 export class EmulatorSession {
-  private base: string
   private onChange: (s: EmulatorSessionState) => void
-  private id: string | null = null
+  private active = false
   private timer: ReturnType<typeof setTimeout> | null = null
   private stopped = false
   private unload = () => this.end()
 
-  /** @param apiBase where the orchestrator is reachable, e.g. "https://example.com/emulator" or "http://localhost:8090" */
-  constructor(apiBase: string, onChange: (s: EmulatorSessionState) => void) {
-    this.base = new URL(apiBase.replace(/\/+$/, '') + '/', location.href).href
+  constructor(onChange: (s: EmulatorSessionState) => void) {
     this.onChange = onChange
   }
 
@@ -47,20 +49,20 @@ export class EmulatorSession {
     this.stopped = false
     this.onChange({ state: 'connecting' })
     try {
-      const res = await fetch(new URL('api/sessions', this.base), { method: 'POST' })
+      const res = await fetch(`${API}/session`, { method: 'POST' })
       if (res.status === 503) {
         const body = await res.json().catch(() => ({}))
-        this.onChange({ state: 'busy', message: body.message ?? 'All emulators are busy right now.' })
+        this.onChange({ state: 'busy', message: body.message ?? 'All phones are in use right now.' })
         return
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const view: SessionView = await res.json()
+      const view: EmulatorView = await res.json()
+      this.active = true
       if (this.stopped) {
-        // end() ran while the request was in flight: give the emulator straight back.
-        navigator.sendBeacon(new URL(`api/sessions/${view.id}/end`, this.base))
+        // end() ran while the request was in flight: give the phone straight back.
+        this.end()
         return
       }
-      this.id = view.id
       addEventListener('pagehide', this.unload)
       this.apply(view)
     } catch (err) {
@@ -68,17 +70,17 @@ export class EmulatorSession {
     }
   }
 
-  /** Frees the emulator. Safe to call more than once, and from page unload. */
+  /** Gives the phone back. Safe to call more than once, and from page unload. */
   end() {
     this.stopped = true
     if (this.timer) clearTimeout(this.timer)
     removeEventListener('pagehide', this.unload)
-    if (!this.id) return
-    navigator.sendBeacon(new URL(`api/sessions/${this.id}/end`, this.base))
-    this.id = null
+    if (!this.active) return
+    navigator.sendBeacon(`${API}/session/end`)
+    this.active = false
   }
 
-  private apply(view: SessionView) {
+  private apply(view: EmulatorView) {
     if (this.stopped) return
     switch (view.state) {
       case 'queued':
@@ -88,15 +90,10 @@ export class EmulatorSession {
         this.onChange({ state: 'starting', estimatedWaitSeconds: view.estimatedWaitSeconds })
         break
       case 'ready':
-        this.onChange({
-          state: 'ready',
-          // The player appends /api/v1/emulator/scrcpy to this.
-          uri: new URL(view.gatewayPath!.replace(/^\//, ''), this.base).href.replace(/\/+$/, ''),
-          expiresAt: new Date(view.expiresAt!),
-        })
+        this.onChange({ state: 'ready', expiresAt: new Date(view.expiresAt!) })
         break
       case 'ended':
-        this.id = null
+        this.active = false
         removeEventListener('pagehide', this.unload)
         this.onChange({ state: 'ended', reason: view.endReason ?? 'ended' })
         return
@@ -107,10 +104,10 @@ export class EmulatorSession {
   }
 
   private async poll() {
-    if (this.stopped || !this.id) return
+    if (this.stopped || !this.active) return
     try {
-      const res = await fetch(new URL(`api/sessions/${this.id}/heartbeat`, this.base), { method: 'POST' })
-      if (res.status === 404) return this.apply({ id: this.id, state: 'ended', endReason: 'expired', heartbeatIntervalSeconds: 0 })
+      const res = await fetch(`${API}/session`)
+      if (res.status === 404) return this.apply({ state: 'ended', endReason: 'expired', heartbeatIntervalSeconds: 0 })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       this.apply(await res.json())
     } catch {

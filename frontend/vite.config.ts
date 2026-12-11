@@ -7,13 +7,10 @@ export default defineConfig({
   server: {
     proxy: {
       // The backend (../backend: npm run dev -w backend), as nginx serves it in production.
-      '/api': 'http://localhost:3000',
-      // The emulator orchestrator (../emulator-orchestrator), as nginx serves it in production.
-      '/emulator': {
-        target: 'http://localhost:8090',
-        rewrite: (path) => path.replace(/^\/emulator/, ''),
-        ws: true, // the phone's screen and input (scrcpy over WebSocket)
-        xfwd: true, // X-Forwarded-For, like nginx (orchestrator: TRUSTED_PROXY_HOPS=1)
+      '/api': {
+        target: 'http://localhost:3000',
+        ws: true, // the emulator's screen and input (/api/emulator/stream)
+        xfwd: true, // X-Forwarded-For, like nginx (backend: TRUSTED_PROXY_HOPS=1)
       },
     },
   },

@@ -1,9 +1,10 @@
 /**
- * A stand-in for ../emulator-orchestrator, so the browser tests need no Docker, no emulator and no network.
+ * A stand-in for the backend's emulator API (/api/emulator), so the browser tests need no backend, no phones and no
+ * network. (The backend itself is tested against a fake orchestrator in backend/test.)
  *
- * - The REST API (/emulator/api/sessions…) is answered from a script of session views: the first one answers
- *   POST /sessions, each heartbeat moves on to the next, and the last one repeats.
- * - fakeEmulator() also answers the gateway's scrcpy WebSocket (…/scrcpy) like the orchestrator does: it plays
+ * - POST and GET /api/emulator/session are answered from a script of session views: the first one answers the POST,
+ *   each poll moves on to the next, and the last one repeats.
+ * - fakePhone() also answers the stream WebSocket (/api/emulator/stream) as the backend relays it: it plays
  *   e2e/fixtures/phone.scrcpy, a few seconds of real scrcpy packets recorded from the emulator (242×540 H.264),
  *   on a loop, so the app's actual WebCodecs decoder gets real video. Every control message the page sends
  *   back (touches, keys, text) is recorded.
@@ -11,12 +12,11 @@
 import { readFileSync } from 'node:fs'
 import { test as base, expect, type Page, type Route, type WebSocketRoute } from '@playwright/test'
 
+/** The backend's session view (backend/src/emulator/routes.ts: EmulatorView). */
 export type SessionView = {
-  id: string
   state: 'queued' | 'starting' | 'ready' | 'ended'
   position?: number
   estimatedWaitSeconds?: number
-  gatewayPath?: string
   expiresAt?: string
   endReason?: string
   heartbeatIntervalSeconds: number
@@ -24,19 +24,15 @@ export type SessionView = {
 /** A scripted answer: a session view, or an HTTP error. */
 export type Step = SessionView | { status: number; body?: unknown }
 
-export const SESSION_ID = 'test-session-0123456789'
-
 export const view = {
-  queued: (position: number, estimatedWaitSeconds = 60): SessionView => ({ id: SESSION_ID, state: 'queued', position, estimatedWaitSeconds, heartbeatIntervalSeconds: 15 }),
-  starting: (estimatedWaitSeconds = 30): SessionView => ({ id: SESSION_ID, state: 'starting', estimatedWaitSeconds, heartbeatIntervalSeconds: 15 }),
+  queued: (position: number, estimatedWaitSeconds = 60): SessionView => ({ state: 'queued', position, estimatedWaitSeconds, heartbeatIntervalSeconds: 15 }),
+  starting: (estimatedWaitSeconds = 30): SessionView => ({ state: 'starting', estimatedWaitSeconds, heartbeatIntervalSeconds: 15 }),
   ready: (secondsLeft = 600): SessionView => ({
-    id: SESSION_ID,
     state: 'ready',
-    gatewayPath: `/e/${SESSION_ID}`,
     expiresAt: new Date(Date.now() + secondsLeft * 1000).toISOString(),
     heartbeatIntervalSeconds: 15,
   }),
-  ended: (endReason: string): SessionView => ({ id: SESSION_ID, state: 'ended', endReason, heartbeatIntervalSeconds: 15 }),
+  ended: (endReason: string): SessionView => ({ state: 'ended', endReason, heartbeatIntervalSeconds: 15 }),
 }
 
 /** The recorded stream, split into packets: [session, config, key frame, delta frames…]. */
@@ -54,8 +50,8 @@ function splitPackets(buf: Buffer): Buffer[] {
   return out
 }
 
-export class MockOrchestrator {
-  /** Requests the page made, in order, e.g. "POST /api/sessions". */
+export class MockEmulatorApi {
+  /** Requests the page made, in order, e.g. "POST /api/emulator/session". */
   readonly calls: string[] = []
   private steps: Step[] = [view.ready()]
   private next = 0
@@ -65,7 +61,7 @@ export class MockOrchestrator {
     this.page = page
   }
 
-  /** What the API answers: the first step for POST /sessions, then one step per heartbeat (the last one repeats). */
+  /** What the API answers: the first step for POST /session, then one step per poll (the last one repeats). */
   script(...steps: Step[]) {
     this.steps = steps
     this.next = 0
@@ -77,35 +73,34 @@ export class MockOrchestrator {
   }
 
   async install() {
-    await this.page.route('**/emulator/api/**', (route) => this.answer(route))
+    await this.page.route('**/api/emulator/**', (route) => this.answer(route))
     return this
   }
 
   private async answer(route: Route) {
     const req = route.request()
-    const path = new URL(req.url()).pathname.replace(/^\/emulator/, '')
+    const path = new URL(req.url()).pathname
     this.calls.push(`${req.method()} ${path}`)
-    if (path === '/api/status') return route.fulfill({ json: { acceptingSessions: true } })
     if (/\/end$/.test(path) || req.method() === 'DELETE') return route.fulfill({ status: 204 })
     const step = this.steps[Math.min(this.next, this.steps.length - 1)]
     this.next++
     if ('status' in step) return route.fulfill({ status: step.status, json: step.body ?? { error: 'mock' } })
-    return route.fulfill({ status: path === '/api/sessions' ? 201 : 200, json: step })
+    return route.fulfill({ status: req.method() === 'POST' ? 201 : 200, json: step })
   }
 
   /**
-   * Answers the scrcpy WebSocket with the recorded phone. With `{ silent: true }` the socket opens but no video
+   * Answers the stream WebSocket with the recorded phone. With `{ silent: true }` the socket opens but no video
    * comes, like a phone whose stream can't reach the browser. `closeFirst` closes the first socket(s) with that
    * code right after the first frames, to test reconnecting.
    */
-  async fakeEmulator(opts: { silent?: boolean; closeFirst?: { code: number; times?: number } } = {}) {
-    const emu = new FakeEmulator()
-    await this.page.routeWebSocket(/\/scrcpy$/, (ws) => emu.attach(ws, opts))
-    return emu
+  async fakePhone(opts: { silent?: boolean; closeFirst?: { code: number; times?: number } } = {}) {
+    const phone = new FakePhone()
+    await this.page.routeWebSocket(/\/api\/emulator\/stream$/, (ws) => phone.attach(ws, opts))
+    return phone
   }
 }
 
-export class FakeEmulator {
+export class FakePhone {
   /** Control messages the phone received, as bytes. */
   readonly received: number[][] = []
   /** URLs of the sockets the page opened. */
@@ -147,7 +142,7 @@ export class FakeEmulator {
   }
 }
 
-/** Decodes a scrcpy touch message (see the orchestrator's src/scrcpy.ts). */
+/** Decodes a scrcpy touch message (see the emulator orchestrator's src/scrcpy.ts). */
 export function touchFields(m: number[]) {
   const v = new DataView(new Uint8Array(m).buffer)
   return {
@@ -184,7 +179,7 @@ function pageSide() {
 }
 
 type Fixtures = {
-  orchestrator: MockOrchestrator
+  emulator: MockEmulatorApi
   /**
    * Console errors and failed requests. Checked after every test: it fails if any are left. A test that
    * provokes an error on purpose removes it with expectErrors().
@@ -206,9 +201,9 @@ export const test = base.extend<Fixtures>({
     await provide(errors)
     expect(errors, 'unexpected console errors or failed requests').toEqual([])
   }, { auto: true }],
-  orchestrator: async ({ page }, provide) => {
+  emulator: async ({ page }, provide) => {
     await page.addInitScript(pageSide)
-    const mock = await new MockOrchestrator(page).install()
+    const mock = await new MockEmulatorApi(page).install()
     await provide(mock)
   },
 })

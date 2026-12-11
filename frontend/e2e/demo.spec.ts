@@ -1,8 +1,8 @@
-import { expect, expectErrors, expectPhoneShowing, framesDrawn, openProjects, SCREEN, SESSION_ID, test, touchFields, view } from './mock-orchestrator'
+import { expect, expectErrors, expectPhoneShowing, framesDrawn, openProjects, SCREEN, test, touchFields, view } from './mock-emulator-api'
 
 test.describe('opening and closing', () => {
-  test('Try it out opens the demo at /try/gorillalifts and shows the phone', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator()
+  test('Try it out opens the demo at /try/gorillalifts and shows the phone', async ({ page, emulator }) => {
+    await emulator.fakePhone()
     await openProjects(page)
     await page.getByRole('button', { name: 'Try it out' }).click()
     await expect(page).toHaveURL(/\/try\/gorillalifts$/)
@@ -12,8 +12,8 @@ test.describe('opening and closing', () => {
     await expect(page.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 
-  test('"cd ~/projects" closes the demo, frees the emulator and returns focus', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator()
+  test('"cd ~/projects" closes the demo, frees the emulator and returns focus', async ({ page, emulator }) => {
+    await emulator.fakePhone()
     await openProjects(page)
     await page.getByRole('button', { name: 'Try it out' }).click()
     await expectPhoneShowing(page)
@@ -21,11 +21,11 @@ test.describe('opening and closing', () => {
     await expect(page.locator('.demo')).toHaveCount(0)
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('button', { name: 'Try it out' })).toBeFocused()
-    await expect.poll(() => orchestrator.ended).toBe(true)
+    await expect.poll(() => emulator.ended).toBe(true)
   })
 
-  test('Escape and the browser Back button close the demo', async ({ page, orchestrator }) => {
-    orchestrator.script(view.queued(3))
+  test('Escape and the browser Back button close the demo', async ({ page, emulator }) => {
+    emulator.script(view.queued(3))
     await openProjects(page)
     await page.getByRole('button', { name: 'Try it out' }).click()
     await expect(page.locator('.demo')).toBeVisible()
@@ -39,14 +39,14 @@ test.describe('opening and closing', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test('a direct link opens the demo straight away', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator()
+  test('a direct link opens the demo straight away', async ({ page, emulator }) => {
+    await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
   })
 
-  test('scrolling and paging keys do not move the site while the demo is open', async ({ page, orchestrator }) => {
-    orchestrator.script(view.queued(1))
+  test('scrolling and paging keys do not move the site while the demo is open', async ({ page, emulator }) => {
+    emulator.script(view.queued(1))
     await openProjects(page)
     await page.getByRole('button', { name: 'Try it out' }).click()
     await expect(page.locator('.demo')).toBeVisible()
@@ -61,9 +61,9 @@ test.describe('opening and closing', () => {
 })
 
 test.describe('session states', () => {
-  test('queued → starting → ready', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator()
-    orchestrator.script(view.queued(2, 75), view.starting(20), view.ready())
+  test('queued → starting → ready', async ({ page, emulator }) => {
+    await emulator.fakePhone()
+    emulator.script(view.queued(2, 75), view.starting(20), view.ready())
     await page.goto('/try/gorillalifts')
     const status = page.locator('.phone__status')
     await expect(status).toContainText("You're #2 in line, about 1:15")
@@ -71,29 +71,29 @@ test.describe('session states', () => {
     await expectPhoneShowing(page)
   })
 
-  test('busy: the service is full', async ({ page, orchestrator, pageErrors }) => {
-    orchestrator.script({ status: 503, body: { error: 'busy', message: 'All phones are in use. Try again in a few minutes.' } })
+  test('busy: the service is full', async ({ page, emulator, pageErrors }) => {
+    emulator.script({ status: 503, body: { error: 'busy', message: 'All phones are in use. Try again in a few minutes.' } })
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toHaveText('All phones are in use. Try again in a few minutes.')
     await expect(page.getByRole('button', { name: 'Back' })).toBeDisabled()
     expectErrors(pageErrors, /503/)
   })
 
-  test('error: the service is down, and Try again asks again', async ({ page, orchestrator, pageErrors }) => {
-    await orchestrator.fakeEmulator()
-    orchestrator.script({ status: 502 }, view.ready())
+  test('error: the service is down, and Try again asks again', async ({ page, emulator, pageErrors }) => {
+    await emulator.fakePhone()
+    emulator.script({ status: 502 }, view.ready())
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toContainText('Could not reach the emulator service (HTTP 502)')
-    orchestrator.script(view.ready())
+    emulator.script(view.ready())
     await page.getByRole('button', { name: 'Try again' }).click()
     await expectPhoneShowing(page)
-    expect(orchestrator.calls.filter((c) => c === 'POST /api/sessions')).toHaveLength(2)
+    expect(emulator.calls.filter((c) => c === 'POST /api/emulator/session')).toHaveLength(2)
     expectErrors(pageErrors, /502/)
   })
 
-  test('video that never arrives is reported, with Try again', async ({ page, orchestrator }) => {
+  test('video that never arrives is reported, with Try again', async ({ page, emulator }) => {
     await page.clock.install()
-    await orchestrator.fakeEmulator({ silent: true })
+    await emulator.fakePhone({ silent: true })
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toHaveText(/Connecting video/)
     await page.clock.fastForward(16_000)
@@ -101,10 +101,10 @@ test.describe('session states', () => {
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   })
 
-  test('the session expiring ends the demo', async ({ page, orchestrator, pageErrors }) => {
+  test('the session expiring ends the demo', async ({ page, emulator, pageErrors }) => {
     await page.clock.install()
-    await orchestrator.fakeEmulator({ silent: true })
-    orchestrator.script(view.ready(), { status: 404 })
+    await emulator.fakePhone({ silent: true })
+    emulator.script(view.ready(), { status: 404 })
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toHaveText(/Connecting video/)
     await page.clock.fastForward(16_000) // past the 15 s heartbeat
@@ -113,21 +113,22 @@ test.describe('session states', () => {
     expectErrors(pageErrors, /404/) // the heartbeat that found the session gone
   })
 
-  test('a phone that failed to boot says so', async ({ page, orchestrator }) => {
-    orchestrator.script(view.ended('boot_failed'))
+  test('a phone that failed to boot says so', async ({ page, emulator }) => {
+    emulator.script(view.ended('boot_failed'))
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toContainText("The phone didn't start.")
   })
 })
 
 test.describe('the stream', () => {
-  test('comes over one WebSocket through the site itself, with no WebRTC and no <video>', async ({ page, orchestrator }) => {
+  test('comes over one WebSocket through the site itself, with no WebRTC and no <video>', async ({ page, emulator }) => {
     // Regression test: WebRTC video went straight from the emulator to the browser over UDP, which failed for
-    // visitors on other networks (no TURN relay) and behind the reverse proxy. Now it all goes through /emulator.
-    const emu = await orchestrator.fakeEmulator()
+    // visitors on other networks (no TURN relay) and behind the reverse proxy. Now it all goes through the
+    // backend, on the site's own origin: the page never learns where the phone runs.
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
-    expect(emu.urls).toEqual([expect.stringMatching(new RegExp(`^ws://127\\.0\\.0\\.1:\\d+/emulator/e/${SESSION_ID}/api/v1/emulator/scrcpy$`))])
+    expect(emu.urls).toEqual([expect.stringMatching(/^ws:\/\/127\.0\.0\.1:\d+\/api\/emulator\/stream$/)])
     expect(await page.evaluate(() => (window as any).__peers)).toBe(0)
     await expect(page.locator('.phone__screen video')).toHaveCount(0)
     // The canvas has the phone's own resolution, and keeps its shape on screen.
@@ -135,25 +136,25 @@ test.describe('the stream', () => {
     expect(await canvas.evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual([SCREEN.width, SCREEN.height])
   })
 
-  test('the screen keeps updating', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator()
+  test('the screen keeps updating', async ({ page, emulator }) => {
+    await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     const first = await framesDrawn(page)
     await expect.poll(() => framesDrawn(page)).toBeGreaterThan(first + 20)
   })
 
-  test('the Back button presses Back on the phone', async ({ page, orchestrator }) => {
-    const emu = await orchestrator.fakeEmulator()
+  test('the Back button presses Back on the phone', async ({ page, emulator }) => {
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     await page.getByRole('button', { name: 'Back' }).click()
     await expect.poll(() => emu.messages(4)).toEqual([[4, 0], [4, 1]]) // BACK_OR_SCREEN_ON down, up
   })
 
-  test('clicking the phone taps it where the mouse is', async ({ page, orchestrator, isMobile }) => {
+  test('clicking the phone taps it where the mouse is', async ({ page, emulator, isMobile }) => {
     test.skip(isMobile, 'mouse input is a desktop thing')
-    const emu = await orchestrator.fakeEmulator()
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     const box = (await page.locator('canvas.phone__display').boundingBox())!
@@ -166,9 +167,9 @@ test.describe('the stream', () => {
     expect(up).toMatchObject({ action: 1, pressure: 0 })
   })
 
-  test('dragging on the phone swipes', async ({ page, orchestrator, isMobile }) => {
+  test('dragging on the phone swipes', async ({ page, emulator, isMobile }) => {
     test.skip(isMobile, 'mouse input is a desktop thing')
-    const emu = await orchestrator.fakeEmulator()
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     const box = (await page.locator('canvas.phone__display').boundingBox())!
@@ -183,9 +184,9 @@ test.describe('the stream', () => {
     expect(events.at(-1)!.y).toBeLessThan(events[0].y - SCREEN.height / 2)
   })
 
-  test('the mouse wheel scrolls the phone, not the site', async ({ page, orchestrator, isMobile }) => {
+  test('the mouse wheel scrolls the phone, not the site', async ({ page, emulator, isMobile }) => {
     test.skip(isMobile, 'mouse input is a desktop thing')
-    const emu = await orchestrator.fakeEmulator()
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     const box = (await page.locator('canvas.phone__display').boundingBox())!
@@ -197,9 +198,9 @@ test.describe('the stream', () => {
     expect(vscroll, 'scrolling down the page drags the content up').toBeLessThan(0)
   })
 
-  test('typing goes to the phone once it has been clicked, and Escape still closes', async ({ page, orchestrator, isMobile }) => {
+  test('typing goes to the phone once it has been clicked, and Escape still closes', async ({ page, emulator, isMobile }) => {
     test.skip(isMobile, 'needs a keyboard')
-    const emu = await orchestrator.fakeEmulator()
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     await page.locator('canvas.phone__display').click()
@@ -215,14 +216,14 @@ test.describe('the stream', () => {
     await expect(page.locator('.demo')).toHaveCount(0)
   })
 
-  test('tapping the phone sends one touch, pressed', async ({ page, orchestrator, isMobile }) => {
+  test('tapping the phone sends one touch, pressed', async ({ page, emulator, isMobile }) => {
     test.skip(!isMobile, 'needs a touch screen')
     // Regression tests: a tap reached the phone twice (as a touch and as the browser's follow-up mouse click), and
     // on iPhones, which give touches no force, Android got pressure 0 and ignored taps.
     await page.addInitScript(() => {
       for (const key of ['force', 'radiusX', 'radiusY']) Object.defineProperty(Touch.prototype, key, { configurable: true, get: () => undefined })
     })
-    const emu = await orchestrator.fakeEmulator()
+    const emu = await emulator.fakePhone()
     await page.goto('/try/gorillalifts')
     await expectPhoneShowing(page)
     const box = (await page.locator('canvas.phone__display').boundingBox())!
@@ -236,8 +237,8 @@ test.describe('the stream', () => {
     expect(events[0].x).toBeCloseTo(SCREEN.width / 2, -1)
   })
 
-  test('a dropped connection reconnects by itself', async ({ page, orchestrator }) => {
-    const emu = await orchestrator.fakeEmulator({ closeFirst: { code: 1011 } })
+  test('a dropped connection reconnects by itself', async ({ page, emulator }) => {
+    const emu = await emulator.fakePhone({ closeFirst: { code: 1011 } })
     await page.goto('/try/gorillalifts')
     await expect.poll(() => emu.urls.length, { timeout: 10_000 }).toBe(2)
     await expectPhoneShowing(page)
@@ -245,8 +246,8 @@ test.describe('the stream', () => {
     await expect.poll(() => framesDrawn(page)).toBeGreaterThan(n + 10)
   })
 
-  test('a stream taken over by another tab says so, with Try again', async ({ page, orchestrator }) => {
-    await orchestrator.fakeEmulator({ closeFirst: { code: 4002 } })
+  test('a stream taken over by another tab says so, with Try again', async ({ page, emulator }) => {
+    await emulator.fakePhone({ closeFirst: { code: 4002 } })
     await page.goto('/try/gorillalifts')
     await expect(page.locator('.phone__status')).toContainText('opened in another tab')
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()

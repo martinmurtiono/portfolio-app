@@ -1,14 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Project } from '../../content'
 import { formatTime } from '../../lib/format'
-import { DemoStatus } from './DemoStatus'
-import { EmulatorSession, type EmulatorSessionState } from './emulatorSession'
-import { ScrcpyPlayer, type PlayerState } from './scrcpyPlayer'
+import { EmulatorSession, STREAM_URL, type EmulatorSessionState } from '../emulator/emulatorSession'
+import { EmulatorStatus } from '../emulator/EmulatorStatus'
+import { ScrcpyPlayer, type PlayerState } from '../emulator/scrcpyPlayer'
 import { useCountdown } from './useCountdown'
 import './demo.css'
 
-/** Where the emulator orchestrator is served from (nginx in production, the Vite proxy in development). */
-const API_BASE = '/emulator'
 /** How long to wait for the first video frame before offering a retry. */
 const VIDEO_TIMEOUT_MS = 15_000
 
@@ -17,7 +15,7 @@ type Props = {
   onClose: () => void
 }
 
-/** Full-screen page that borrows an emulator from the orchestrator and shows it inside a phone frame. */
+/** Full-screen "Try it out" page for an Android app: borrows an emulator (via the backend) and shows it in a phone frame. */
 export default function DemoScreen({ project, onClose }: Props) {
   const [session, setSession] = useState<EmulatorSessionState>({ state: 'connecting' })
   const [stream, setStream] = useState<PlayerState>({ state: 'connecting' })
@@ -34,12 +32,12 @@ export default function DemoScreen({ project, onClose }: Props) {
   }
 
   useEffect(() => {
-    const s = new EmulatorSession(API_BASE, setSession)
-    // Deferred so React's StrictMode mount → unmount → mount in development doesn't ask for two emulators.
+    const s = new EmulatorSession(setSession)
+    // Deferred so React's StrictMode mount → unmount → mount in development doesn't ask for two phones.
     const t = setTimeout(() => void s.start(), 0)
     return () => {
       clearTimeout(t)
-      s.end() // frees the emulator for the next visitor
+      s.end() // frees the phone for the next visitor
     }
   }, [attempt])
 
@@ -57,20 +55,19 @@ export default function DemoScreen({ project, onClose }: Props) {
     return () => window.removeEventListener('keydown', onEscape)
   }, [])
 
-  const uri = session.state === 'ready' ? session.uri : null
-  // Once the phone is ready, stream it onto the canvas.
+  const ready = session.state === 'ready'
+  // Once the phone is ready, stream it onto the canvas. A retry passes through "connecting", so it gets a new player.
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!uri || !canvas) return
-    const p = new ScrcpyPlayer(canvas, uri, setStream)
+    if (!ready || !canvas) return
+    const p = new ScrcpyPlayer(canvas, STREAM_URL, setStream)
     player.current = p
     return () => {
       p.close()
       player.current = null
     }
-  }, [uri])
+  }, [ready])
 
-  const ready = session.state === 'ready'
   const showing = ready && stream.state === 'playing'
   // Give up on the first frame after a while, and offer a retry.
   useEffect(() => {
@@ -110,7 +107,7 @@ export default function DemoScreen({ project, onClose }: Props) {
             />
             {!showing && (
               <div className="phone__status" aria-live="polite">
-                <DemoStatus session={session} stream={stream} stuck={stuck} onRetry={retry} />
+                <EmulatorStatus session={session} stream={stream} stuck={stuck} onRetry={retry} />
               </div>
             )}
             <span className="phone__camera" aria-hidden="true" />
