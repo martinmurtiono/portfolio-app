@@ -1,7 +1,9 @@
-node_modules
-dist
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
 .git
 *.log
-Dockerfile
+**/Dockerfile
 docker-compose.yml
 .dockerignore

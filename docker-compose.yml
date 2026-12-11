@@ -1,12 +1,32 @@
 services:
-  portfolio:
-    build: .
-    image: portfolio-app
+  # The site: nginx serving the built React app, and forwarding /api/ to the backend and /emulator/ to the
+  # emulator orchestrator.
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: portfolio-frontend
     container_name: portfolio-app
     ports:
       # Bind on all interfaces so other devices on the LAN can reach it
       - "0.0.0.0:${PORT:-8080}:80"
     restart: unless-stopped
+    depends_on:
+      - backend
     # Lets nginx reach the emulator orchestrator on this host (location /emulator/).
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # The API (/api/…). Not published: only nginx, on this compose network, can reach it.
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: portfolio-backend
+    container_name: portfolio-backend
+    restart: unless-stopped
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      PORT: "3000"

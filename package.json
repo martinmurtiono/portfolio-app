@@ -1,29 +1,19 @@
 {
   "name": "portfolio-app",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "test:e2e": "playwright test"
-  },
-  "dependencies": {
-    "@fontsource/archivo-black": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "dev": "concurrently -k -n backend,frontend -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w frontend"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "oxlint": "^1.94.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "concurrently": "^10.1.0"
   }
 }

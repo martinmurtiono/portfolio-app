@@ -25,7 +25,7 @@ Use Playwright MCP for browser testing.
 
 ## After tests pass
 - Build and run the Docker container: `docker compose up --build -d`.
-- This replaces the running `portfolio-app` container; the site is served at http://localhost:8080 (override with `PORT`).
+- This replaces the running `portfolio-app` (frontend) and `portfolio-backend` containers; the site is served at http://localhost:8080 (override with `PORT`).
 - Confirm the container is up (`docker compose ps`) and that http://localhost:8080 returns the app.
 - If tests failed, fix them first; don't ship a broken build to the container.
 

@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      // The backend (../backend: npm run dev -w backend), as nginx serves it in production.
+      '/api': 'http://localhost:3000',
       // The emulator orchestrator (../emulator-orchestrator), as nginx serves it in production.
       '/emulator': {
         target: 'http://localhost:8090',
