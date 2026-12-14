@@ -108,6 +108,7 @@ export class AsciiEngine {
   private atlasCellH = 0
   private dpr = 1
   private colX = new Float64Array(0) // device-pixel-snapped column edges
+  private rowY = new Float64Array(0) // device-pixel-snapped row edges
   private drawn = new Int32Array(0) // what each cell currently shows on the canvas
 
   constructor(opts: Options) {
@@ -269,6 +270,10 @@ export class AsciiEngine {
     const { dpr, cellW, cellH, cols } = this
     this.colX = new Float64Array(cols + 1)
     for (let c = 0; c <= cols; c++) this.colX[c] = Math.round((this.ox + c * cellW) * dpr) / dpr
+    // Rows too: with a fractional devicePixelRatio (125%, 150%, …) an unsnapped edge falls inside a device pixel,
+    // and clearing one cell then only half-clears that pixel, leaving a faint line along the row.
+    this.rowY = new Float64Array(this.rows + 1)
+    for (let r = 0; r <= this.rows; r++) this.rowY[r] = Math.round(r * cellH * dpr) / dpr
     this.drawn = new Int32Array(cols * this.rows)
 
     const aw = Math.ceil(cellW * dpr) + 1
@@ -323,7 +328,12 @@ export class AsciiEngine {
     }
 
     this.draw(t)
-    if (this.phase === 'done' && active === 0) cancelAnimationFrame(this.raf)
+    if (this.phase === 'done' && active === 0) {
+      cancelAnimationFrame(this.raf)
+      // Nothing is left to show: wipe the canvas in one go, so no edge pixel of any cell can stay behind.
+      this.ctx.clearRect(0, 0, this.w, this.h)
+      this.drawn.fill(0)
+    }
   }
 
   private enter(phase: Phase, t: number) {
@@ -442,11 +452,12 @@ export class AsciiEngine {
 
   /** Repaint only the cells whose picture changed since the last frame. */
   private draw(t: number) {
-    const { ctx, cols, rows, drawn, colX, cellH, atlas, atlasCellW, atlasCellH, dpr } = this
+    const { ctx, cols, rows, drawn, colX, rowY, atlas, atlasCellW, atlasCellH, dpr } = this
     const p = t - this.phaseStart
     ctx.fillStyle = INK
     for (let r = 0; r < rows; r++) {
-      const y = r * cellH
+      const y = rowY[r]
+      const h = rowY[r + 1] - y
       for (let c = 0; c < cols; c++) {
         const i = r * cols + c
         const key = this.cellKey(i, p)
@@ -454,12 +465,12 @@ export class AsciiEngine {
         drawn[i] = key
         const x = colX[c]
         const w = colX[c + 1] - x
-        ctx.clearRect(x, y, w, cellH)
-        if (key === SOLID) ctx.fillRect(x, y, w, cellH)
+        ctx.clearRect(x, y, w, h)
+        if (key === SOLID) ctx.fillRect(x, y, w, h)
         else if (key) {
           const code = key >> 6
           const row = (key & ORANGE_BIT ? LEVELS : 0) + (key & 31) - 1
-          ctx.drawImage(atlas!, code * atlasCellW, row * atlasCellH, w * dpr, atlasCellH, x, y, w, cellH)
+          ctx.drawImage(atlas!, code * atlasCellW, row * atlasCellH, w * dpr, atlasCellH, x, y, w, h)
         }
       }
     }
