@@ -2,11 +2,15 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { after, before, beforeEach, test } from 'node:test'
+import { after, before, beforeEach, test as nodeTest } from 'node:test'
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose'
 import { createApp, createDeps } from '../src/app.ts'
 import { ChatService } from '../src/chat/service.ts'
 import { config } from '../src/config.ts'
+
+// TODO(linkedin-sign-in): sign-in is switched off (src/app.ts), so these tests are skipped. Bring them back with it:
+// const test = nodeTest
+const test = (name: string, fn: () => Promise<void> | void) => nodeTest(name, { skip: 'TODO(linkedin-sign-in): sign-in is switched off' }, fn)
 
 // ---- a fake OpenID Connect provider standing in for LinkedIn
 

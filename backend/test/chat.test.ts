@@ -172,7 +172,8 @@ describe('chat API', () => {
     const body = await status('10.0.0.9')
     assert.equal(body.available, true)
     assert.equal(body.remaining, 5)
-    assert.equal(body.signedIn, false)
+    // assert.equal(body.signedIn, false) // TODO(linkedin-sign-in)
+    assert.equal('signedIn' in body, false)
   })
 
   test('relays the answer with the key, and only the answer and the count reach the browser', async () => {

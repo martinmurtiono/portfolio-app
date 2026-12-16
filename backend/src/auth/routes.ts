@@ -6,6 +6,8 @@ import { sameOrigin } from '../origin.ts'
 import type { LinkedInAuth } from './linkedin.ts'
 import { sign, verify } from './signed.ts'
 
+// TODO(linkedin-sign-in): not mounted for now (see src/app.ts); kept to switch back on.
+
 /** Who is signed in: a signed cookie for the whole API. Lax, because it is set on LinkedIn's redirect back. */
 export const USER_COOKIE = 'portfolio_user'
 const LOGIN_COOKIE = 'linkedin_login'

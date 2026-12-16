@@ -1,25 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { suggestedQuestions } from '../../content'
-import { Icon } from '../../components/Icon'
-import { signInResult } from './askRoute'
-import { SIGN_IN_URL, type ChatStatus } from './chatApi'
+// TODO(linkedin-sign-in): "Sign in with LinkedIn" is switched off for now (backend/src/app.ts). Uncomment every
+// TODO(linkedin-sign-in) block in this folder to bring it back.
+// import { Icon } from '../../components/Icon'
+// import { signInResult } from './askRoute'
+// import { SIGN_IN_URL } from './chatApi'
+import type { ChatStatus } from './chatApi'
 import { useChat, type Exchange } from './useChat'
 import './chat.css'
 
 const MAX_CHARS = 500
 
-const SIGN_IN_NOTICES: Record<string, string> = {
-  ok: 'Signed in with LinkedIn.',
-  cancelled: 'LinkedIn sign-in was cancelled.',
-  error: "LinkedIn sign-in didn't work. Try again later.",
-  unavailable: "LinkedIn sign-in isn't available right now.",
-}
+// TODO(linkedin-sign-in):
+// const SIGN_IN_NOTICES: Record<string, string> = {
+//   ok: 'Signed in with LinkedIn.',
+//   cancelled: 'LinkedIn sign-in was cancelled.',
+//   error: "LinkedIn sign-in didn't work. Try again later.",
+//   unavailable: "LinkedIn sign-in isn't available right now.",
+// }
 
 /** The "Ask" page: a chatbot that answers questions about Martin from his own documents. */
 export function AskSection() {
-  const { status, statusFailed, exchanges, busy, send, reset, signOut } = useChat()
+  const { status, statusFailed, exchanges, busy, send, reset } = useChat()
   const [draft, setDraft] = useState('')
-  const [notice, setNotice] = useState(signInResult ? SIGN_IN_NOTICES[signInResult] : '')
+  // TODO(linkedin-sign-in): the notice after coming back from LinkedIn (its only use).
+  // const [notice, setNotice] = useState(signInResult ? SIGN_IN_NOTICES[signInResult] : '')
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -33,7 +38,7 @@ export function AskSection() {
 
   const submit = (question: string) => {
     if (!canAsk || !question.trim()) return
-    setNotice('')
+    // setNotice('') // TODO(linkedin-sign-in)
     setDraft('')
     void send(question)
   }
@@ -54,12 +59,17 @@ export function AskSection() {
         Ask about Martin's experience, projects, skills or what he does outside work. Answers are written from his resume
         and bio by a small language model running on his own server.
       </p>
+      <p className="chat__privacy">
+        Questions are logged, without your name or IP address, to improve the answers: please don't include personal
+        details. <a href="/privacy">Privacy notice</a>
+      </p>
 
+      {/* TODO(linkedin-sign-in):
       {notice && (
         <p className="chat__notice" role="status">
           {notice}
         </p>
-      )}
+      )} */}
 
       <ol className="chat__log" aria-live="polite" aria-busy={busy}>
         {exchanges.map((e) => (
@@ -105,7 +115,8 @@ export function AskSection() {
       </form>
 
       <div ref={bottomRef} className="chat__footer">
-        <QuotaLine status={status} failed={statusFailed} onSignOut={() => void signOut()} />
+        <QuotaLine status={status} failed={statusFailed} />
+        {/* TODO(linkedin-sign-in): <QuotaLine status={status} failed={statusFailed} onSignOut={() => void signOut()} /> */}
         {exchanges.length > 0 && !busy && (
           <button type="button" className="chat__link" onClick={() => void reset()}>
             New conversation
@@ -150,19 +161,22 @@ function resetTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
-function QuotaLine({ status, failed, onSignOut }: { status: ChatStatus | null; failed: boolean; onSignOut: () => void }) {
+// TODO(linkedin-sign-in): also takes onSignOut: () => void
+function QuotaLine({ status, failed }: { status: ChatStatus | null; failed: boolean }) {
   if (!status) return <p className="chat__quota">{failed ? "The assistant can't be reached right now." : 'Connecting…'}</p>
   if (!status.available) return <p className="chat__quota">The assistant is offline right now. Check back in a little while.</p>
 
-  const signIn = status.linkedin && !status.signedIn && !status.unlimited && (
-    <a className="chat__signin" href={SIGN_IN_URL}>
-      <Icon name="linkedin" size={14} />
-      Sign in with LinkedIn for {status.signedInLimit} a day
-    </a>
-  )
+  // TODO(linkedin-sign-in):
+  // const signIn = status.linkedin && !status.signedIn && !status.unlimited && (
+  //   <a className="chat__signin" href={SIGN_IN_URL}>
+  //     <Icon name="linkedin" size={14} />
+  //     Sign in with LinkedIn for {status.signedInLimit} a day
+  //   </a>
+  // )
   const used = status.remaining <= 0
   return (
     <p className="chat__quota">
+      {/* TODO(linkedin-sign-in):
       {status.signedIn && (
         <>
           Signed in as {status.name}
@@ -170,7 +184,7 @@ function QuotaLine({ status, failed, onSignOut }: { status: ChatStatus | null; f
             ·
           </span>
         </>
-      )}
+      )} */}
       {status.unlimited ? (
         <span>Unlimited questions (testing mode)</span>
       ) : used ? (
@@ -182,6 +196,7 @@ function QuotaLine({ status, failed, onSignOut }: { status: ChatStatus | null; f
           {status.remaining} of {status.limit} question{status.limit === 1 ? '' : 's'} left today
         </span>
       )}
+      {/* TODO(linkedin-sign-in):
       {signIn && (
         <>
           <span className="chat__dot" aria-hidden="true">
@@ -199,7 +214,7 @@ function QuotaLine({ status, failed, onSignOut }: { status: ChatStatus | null; f
             Sign out
           </button>
         </>
-      )}
+      )} */}
     </p>
   )
 }

@@ -13,10 +13,11 @@ export type ChatStatus = {
   limit: number
   remaining: number
   resetsAt: string
-  signedInLimit: number
-  signedIn: boolean
+  // TODO(linkedin-sign-in): the server sends these only with sign-in switched on.
+  signedInLimit?: number
+  signedIn?: boolean
   name?: string
-  linkedin: boolean
+  linkedin?: boolean
   unlimited?: boolean
 }
 
@@ -34,9 +35,7 @@ export class MockChatApi {
     limit: 5,
     remaining: 5,
     resetsAt: new Date(Date.now() + 6 * 3600_000).toISOString(),
-    signedInLimit: 20,
-    signedIn: false,
-    linkedin: true,
+    // TODO(linkedin-sign-in): signedInLimit: 20, signedIn: false, linkedin: true,
   }
   /** What the next questions are answered with. */
   events: ChatEvent[] = [

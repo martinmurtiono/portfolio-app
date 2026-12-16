@@ -1,3 +1,11 @@
+# Logs hold visitors' IP addresses (nginx access log): keep them small and short-lived, as the privacy notice
+# (/privacy) says. Docker deletes the oldest file once all are full.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # The site: nginx serving the built React app, and forwarding /api/ to the backend.
   frontend:
@@ -10,6 +18,7 @@ services:
       # Bind on all interfaces so other devices on the LAN can reach it
       - "0.0.0.0:${PORT:-8080}:80"
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - backend
 
@@ -21,6 +30,7 @@ services:
     image: portfolio-backend
     container_name: portfolio-backend
     restart: unless-stopped
+    logging: *logging
     # Settings (see backend/.env.example). The environment below wins over it for the keys it sets.
     env_file:
       - path: backend/.env

@@ -210,3 +210,34 @@
     padding: 1rem 1.1rem;
   }
 }
+
+/* Short screens (a laptop zoomed to 200%, a phone in landscape): nothing fits on one screen, so the hero lays out top to
+   bottom and scrolls instead of clipping (WCAG 1.4.10). Swipes and the wheel scroll it first, then move pages. */
+@media (max-height: 560px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .hero__nav {
+    position: relative;
+    top: auto;
+    right: auto;
+    align-self: flex-end;
+    margin: 1rem clamp(1.25rem, 4vw, 2.5rem) 0;
+  }
+  .hero__content {
+    padding: 1.5rem 0;
+  }
+  .hero__name {
+    font-size: clamp(2.2rem, min(12.5vw, 20svh), 11rem);
+    margin-bottom: 1.5rem;
+  }
+  .hero__bottom {
+    position: relative;
+    bottom: auto;
+    padding-bottom: 1.25rem;
+  }
+}

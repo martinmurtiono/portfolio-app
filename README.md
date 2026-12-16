@@ -13,7 +13,7 @@ browser ──▶ nginx (frontend container, :8080)
               └── /api/        ──▶ backend (compose network only)
                                      ├── /api/emulator/… ──▶ ../emulator-orchestrator (live Android demos)
                                      ├── /api/chat/…     ──▶ ../rag-chatbot (RAG: bge-small, bge-reranker, Qwen2.5-3B; llama.cpp, GPU)
-                                     └── /api/auth/…     ──▶ LinkedIn (OpenID Connect sign-in)
+                                     └── /api/auth/…     ──▶ LinkedIn (OpenID Connect sign-in; switched off for now)
 ```
 
 **The Android emulator for the live demos goes through the backend.** The browser only ever sees `/api/emulator`:
@@ -82,6 +82,10 @@ and turns the rest away as `busy`.
 **Documents, models, tuning:** all in rag-chatbot; see its README. Run it before this compose project
 (`cd ../rag-chatbot && docker compose up -d --build`), and put the same key in both places: `API_KEY` in
 `../rag-chatbot/.env`, `RAG_API_KEY` in `backend/.env`.
+
+> **Switched off for now.** LinkedIn sign-in is commented out as a to-do: its routes aren't mounted, the Ask page
+> and the privacy notice don't mention it, and its tests are skipped. Search the code for `TODO(linkedin-sign-in)` to
+> bring it back. Everything below describes it as it will be.
 
 **LinkedIn sign-in** ("Sign In with LinkedIn using OpenID Connect"): create an app at
 [linkedin.com/developers](https://www.linkedin.com/developers/apps) (it must be linked to a LinkedIn company page),

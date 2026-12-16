@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import { Hono, type Context } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { streamSSE } from 'hono/streaming'
-import { currentUser } from '../auth/routes.ts'
+// import { currentUser } from '../auth/routes.ts' // TODO(linkedin-sign-in)
 import { clientIp } from '../clientIp.ts'
 import type { Config } from '../config.ts'
 import { sameOrigin } from '../origin.ts'
@@ -15,25 +15,27 @@ export const VISITOR_COOKIE = 'chat_visitor'
 const VISITOR_TTL_S = 7 * 24 * 3600
 const MAX_QUESTION_CHARS = 500
 
-type Deps = { config: Config; chat: ChatService; linkedinEnabled: boolean }
+type Deps = { config: Config; chat: ChatService }
+// TODO(linkedin-sign-in): type Deps = { config: Config; chat: ChatService; linkedinEnabled: boolean }
 
 /**
  * The chatbot, under /api/chat:
  *
- *   GET  /status   { available, limit, remaining, resetsAt, signedInLimit, signedIn, name?, linkedin, unlimited }
+ *   GET  /status   { available, limit, remaining, resetsAt, unlimited }
+ *                  (TODO(linkedin-sign-in): also signedInLimit, signedIn, name?, linkedin)
  *   POST /ask      { question } → Server-Sent Events: queued*, token*, then done or error
  *                  429 { error: 'limit' | 'site', … } when the daily limit is used up
  *   POST /reset    start a new conversation
  *
  * How the answer was found (passages, scores) stays in the server's log: the browser gets only the answer.
  */
-export function chatRoutes({ config, chat, linkedinEnabled }: Deps) {
+export function chatRoutes({ config, chat }: Deps) {
   const app = new Hono()
 
   const asker = (c: Context, create: boolean): Asker => {
     const incoming = (c.env as { incoming?: IncomingMessage } | undefined)?.incoming
     const ip = clientIp(c.req.header('x-forwarded-for'), incoming?.socket.remoteAddress, config.trustedProxyHops)
-    const user = currentUser(c, chat.secret())
+    // const user = currentUser(c, chat.secret()) // TODO(linkedin-sign-in)
     let visitorId = getCookie(c, VISITOR_COOKIE)
     if (visitorId && !/^[A-Za-z0-9_-]{24}$/.test(visitorId)) visitorId = undefined
     if (!visitorId && create) {
@@ -46,19 +48,20 @@ export function chatRoutes({ config, chat, linkedinEnabled }: Deps) {
         maxAge: VISITOR_TTL_S,
       })
     }
-    return { ip, visitorId, userId: user?.sub }
+    return { ip, visitorId } // TODO(linkedin-sign-in): userId: user?.sub
   }
 
   app.get('/status', (c) => {
-    const user = currentUser(c, chat.secret())
+    // const user = currentUser(c, chat.secret()) // TODO(linkedin-sign-in)
     const quota = chat.quota.status(asker(c, false))
     return c.json({
       available: chat.available,
       ...quota,
-      signedInLimit: config.chat.signedInLimit,
-      signedIn: !!user,
-      name: user?.name,
-      linkedin: linkedinEnabled,
+      // TODO(linkedin-sign-in):
+      // signedInLimit: config.chat.signedInLimit,
+      // signedIn: !!user,
+      // name: user?.name,
+      // linkedin: linkedinEnabled,
       unlimited: config.chat.unlimited,
     })
   })

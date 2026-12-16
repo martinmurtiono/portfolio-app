@@ -29,3 +29,27 @@ test('an unknown /try/ link shows the normal site', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Martin')
   await expect(page.locator('.demo')).toHaveCount(0)
 })
+
+test('on a phone every section tab is the same width, its label fits, and there is no floating Ask button', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 640, 'phone layout only')
+  await openProjects(page)
+  await expect(page.getByRole('button', { name: 'Ask about me' })).toBeHidden()
+  // Home's row has four tabs; the Projects page has one up and three down.
+  for (const index of [0, 1]) {
+    const sizes = await page
+      .locator('.pages__page')
+      .nth(index)
+      .locator('a.tab')
+      .evaluateAll((tabs) =>
+        tabs.map((t) => {
+          const label = t.querySelector('.tab__label')!
+          return { width: t.getBoundingClientRect().width, fits: label.scrollWidth <= t.clientWidth }
+        }),
+      )
+    expect(sizes.length).toBeGreaterThan(0)
+    for (const s of sizes) {
+      expect(s.width).toBeCloseTo(sizes[0].width, 0)
+      expect(s.fits).toBe(true)
+    }
+  }
+})

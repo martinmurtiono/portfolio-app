@@ -34,6 +34,9 @@ const DENSE = '#@%&$8BWM'
 const INK = '#f1eee8'
 const ACCENT_FALLBACK = '#ff0000' // overridden by the --accent CSS variable
 
+// The whole intro plays this many times faster than the ms values below (1.2 = 20% faster): the engine runs on
+// its own clock, real time × PLAYBACK, so every phase, scramble and fall speeds up together.
+const PLAYBACK = 1.2
 const START_DELAY = 600
 const DRIP_DELAY_MAX = 650 // columns start falling at different times, so they're different lengths
 const FALL_MS = 580 // all rain (heads and tails) falls at one speed: this long to cross the screen
@@ -128,7 +131,7 @@ export class AsciiEngine {
       this.finish()
       return
     }
-    this.startTime = performance.now() + START_DELAY
+    this.startTime = this.clock(performance.now()) + START_DELAY
     this.raf = requestAnimationFrame(this.frame)
   }
 
@@ -304,9 +307,15 @@ export class AsciiEngine {
 
   // ---------------------------------------------------------------- animation
 
-  private frame = (t: number) => {
+  /** The intro's own time: real time sped up by PLAYBACK. Every time the engine stores or compares is on this clock. */
+  private clock(now: number) {
+    return now * PLAYBACK
+  }
+
+  private frame = (now: number) => {
     if (this.destroyed) return
     this.raf = requestAnimationFrame(this.frame)
+    const t = this.clock(now)
 
     const elapsed = t - this.startTime
     if (elapsed < 0) return

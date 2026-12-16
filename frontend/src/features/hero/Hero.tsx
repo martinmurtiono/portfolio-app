@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { pages, profile } from '../../content'
 import { prefersReducedMotion } from '../../lib/motion'
+import { SiteFooter } from '../legal/SiteFooter'
 import { CommandBar } from '../navigation/CommandBar'
 import { useNavState } from '../navigation/NavContext'
 import { Tabs } from '../navigation/Tabs'
@@ -54,6 +55,8 @@ export function Hero({ onRevealed }: Props) {
     <header
       className={`hero${nameShown ? ' is-name-shown' : ''}${revealed ? ' is-revealed' : ''}`}
       onClick={() => engineRef.current?.skip()}
+      // Scrolls on its own on short screens (zoomed in, phones in landscape), where it can't fit: see hero.css.
+      data-scroll
     >
       <DotGrid visible={revealed && page === 0} />
 
@@ -90,6 +93,7 @@ export function Hero({ onRevealed }: Props) {
 
       <div className="hero__bottom" aria-hidden={!revealed}>
         <Tabs from={1} to={pages.length} dir="down" focusable={revealed} />
+        <SiteFooter focusable={revealed} />
       </div>
 
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />

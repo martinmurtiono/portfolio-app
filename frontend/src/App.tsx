@@ -24,7 +24,7 @@ export default function App() {
   const navState = useMemo(() => ({ page, typed, hint }), [page, typed, hint])
   const navActions = useMemo(() => ({ go, setHint, openDemo }), [go, setHint, openDemo])
 
-  // Opened at /ask (or back from LinkedIn sign-in): go to the chat page once the intro is done.
+  // Opened at /ask: go to the chat page once the intro is done. (TODO(linkedin-sign-in): also where LinkedIn sign-in returns.)
   useEffect(() => {
     if (!revealed || !openedAtAsk) return
     history.replaceState(null, '', '/')

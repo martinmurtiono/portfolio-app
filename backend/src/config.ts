@@ -69,6 +69,7 @@ export const config = {
     timezone: str('CHAT_TIMEZONE', 'America/Chicago'),
   },
 
+  // TODO(linkedin-sign-in): read but unused while sign-in is switched off (src/app.ts).
   linkedin: {
     clientId: str('LINKEDIN_CLIENT_ID', ''),
     clientSecret: str('LINKEDIN_CLIENT_SECRET', ''),

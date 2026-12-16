@@ -238,11 +238,17 @@ export async function openProjects(page: Page) {
   await page.waitForTimeout(900) // the slide between pages
 }
 
-/** Waits for the intro animation, then moves to the Ask (chat) page with the floating "Ask about me" button. */
+/**
+ * Waits for the intro animation, then moves to the Ask (chat) page: with the floating "Ask about me" button on
+ * desktop, with the home page's Ask tab on phones (which have no floating button).
+ */
 export async function openAsk(page: Page, path = '/') {
   await page.goto(path)
-  const button = page.getByRole('button', { name: 'Ask about me' })
-  await expect(button).toBeVisible({ timeout: 15_000 })
+  const size = page.viewportSize()
+  const phone = !size || size.width <= 640 || size.height <= 560 // no floating button there (chat.css)
+  const button = phone
+    ? page.locator('.pages__page').first().locator('a.tab', { hasText: /^ask/i })
+    : page.getByRole('button', { name: 'Ask about me' })
   await expect(async () => {
     await button.click()
     await expect(page.locator('#ask')).toBeInViewport({ timeout: 1500 })

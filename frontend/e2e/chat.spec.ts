@@ -10,7 +10,9 @@ test('the floating button opens the Ask page, and hides there', async ({ page })
   await expect(page.getByRole('heading', { name: /ask/i })).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Ask about me' })).toHaveCount(0)
   await expect(page.getByText('5 of 5 questions left today')).toBeVisible()
-  await expect(page.getByRole('link', { name: /sign in with linkedin for 20 a day/i })).toHaveAttribute('href', '/api/auth/linkedin')
+  // TODO(linkedin-sign-in): sign-in is switched off, so the Ask page doesn't mention it. When it's back:
+  // await expect(page.getByRole('link', { name: /sign in with linkedin for 20 a day/i })).toHaveAttribute('href', '/api/auth/linkedin')
+  await expect(page.locator('#ask').getByText(/linkedin|sign in|sign out/i)).toHaveCount(0)
 })
 
 test('asking a question streams the answer and counts it', async ({ page, chat }) => {
@@ -63,12 +65,14 @@ test('typing a space in the question box types a space (it does not change page)
   await expect(page.locator('#ask')).toBeInViewport()
 })
 
-test('when the questions are used up, the box is disabled and LinkedIn is offered', async ({ page, chat }) => {
+test('when the questions are used up, the box is disabled', async ({ page, chat }) => {
   chat.status.remaining = 0
   await openAsk(page)
   await expect(page.getByText(/You've used today's 5 questions\. More at/)).toBeVisible()
   await expect(input(page)).toBeDisabled()
-  await expect(page.getByRole('link', { name: /sign in with linkedin/i })).toBeVisible()
+  // TODO(linkedin-sign-in): "… and LinkedIn is offered":
+  // await expect(page.getByRole('link', { name: /sign in with linkedin/i })).toBeVisible()
+  await expect(page.getByRole('link', { name: /sign in with linkedin/i })).toHaveCount(0)
 })
 
 test('a 429 from the server is shown and the count drops to zero', async ({ page, chat, pageErrors }) => {
@@ -90,11 +94,10 @@ test('a busy LLM says so', async ({ page, chat }) => {
   await expect(input(page)).toBeEnabled()
 })
 
-test('unlimited (CHAT_UNLIMITED, for QA): no count, no LinkedIn offer, never runs out', async ({ page, chat }) => {
+test('unlimited (CHAT_UNLIMITED, for QA): no count, never runs out', async ({ page, chat }) => {
   chat.status = { ...chat.status, unlimited: true }
   await openAsk(page)
   await expect(page.getByText('Unlimited questions (testing mode)')).toBeVisible()
-  await expect(page.getByRole('link', { name: /sign in with linkedin/i })).toHaveCount(0)
   for (let i = 0; i < 6; i++) {
     await input(page).fill(`Question ${i}`)
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
@@ -111,7 +114,8 @@ test('when the assistant is offline it says so', async ({ page, chat }) => {
   await expect(input(page)).toBeDisabled()
 })
 
-test('signed in with LinkedIn: 20 a day, and signing out', async ({ page, chat }) => {
+// TODO(linkedin-sign-in): switched off for now; turn these two back into `test(` with it.
+test.skip('signed in with LinkedIn: 20 a day, and signing out', async ({ page, chat }) => {
   chat.status = { ...chat.status, signedIn: true, name: 'Ada Recruiter', limit: 20, remaining: 18 }
   await openAsk(page)
   await expect(page.getByText('Signed in as Ada Recruiter')).toBeVisible()
@@ -122,7 +126,7 @@ test('signed in with LinkedIn: 20 a day, and signing out', async ({ page, chat }
   expect(chat.calls).toContain('POST /api/auth/logout')
 })
 
-test('coming back from LinkedIn lands on the Ask page with a notice', async ({ page, chat }) => {
+test.skip('coming back from LinkedIn lands on the Ask page with a notice', async ({ page, chat }) => {
   chat.status = { ...chat.status, signedIn: true, name: 'Ada Recruiter', limit: 20, remaining: 20 }
   await page.goto('/ask?signin=ok')
   await expect(page.locator('#ask')).toBeInViewport({ timeout: 15_000 })

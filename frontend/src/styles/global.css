@@ -29,6 +29,14 @@ p {
   margin: 0;
 }
 
+/* "Pause animations" (lib/motion.ts): nothing moves, blinks or fades; everything shows in its final state. */
+:root[data-motion-paused] *,
+:root[data-motion-paused] *::before,
+:root[data-motion-paused] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* Read by screen readers, not shown. */
 .visually-hidden {
   position: absolute;

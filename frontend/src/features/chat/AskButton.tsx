@@ -4,7 +4,7 @@ import './chat.css'
 
 export const ASK_PAGE = pages.findIndex((p) => p.id === 'ask')
 
-/** A shortcut to the chat page, floating over every other page. */
+/** A shortcut to the chat page, floating over every other page (hidden on phones and short screens: see chat.css). */
 export function AskButton() {
   const { go } = useNavActions()
   return (

@@ -1,5 +1,5 @@
 /**
- * The chatbot's API (backend/src/chat/routes.ts and backend/src/auth/routes.ts). The browser only ever gets
+ * The chatbot's API (backend/src/chat/routes.ts; TODO(linkedin-sign-in): and backend/src/auth/routes.ts). The browser only ever gets
  * the answer and its own question count: how the answer was found stays on the server.
  */
 
@@ -8,12 +8,13 @@ export type ChatStatus = {
   limit: number
   remaining: number
   resetsAt: string
-  /** The daily limit after signing in with LinkedIn. */
-  signedInLimit: number
-  signedIn: boolean
-  name?: string
-  /** "Sign in with LinkedIn" is set up on the server. */
-  linkedin: boolean
+  // TODO(linkedin-sign-in):
+  // /** The daily limit after signing in with LinkedIn. */
+  // signedInLimit: number
+  // signedIn: boolean
+  // name?: string
+  // /** "Sign in with LinkedIn" is set up on the server. */
+  // linkedin: boolean
   /** The server has no question limits (CHAT_UNLIMITED, for QA and testing). */
   unlimited?: boolean
 }
@@ -34,7 +35,7 @@ export class ChatHttpError extends Error {
   }
 }
 
-export const SIGN_IN_URL = '/api/auth/linkedin'
+// export const SIGN_IN_URL = '/api/auth/linkedin' // TODO(linkedin-sign-in)
 
 export async function fetchStatus(signal?: AbortSignal): Promise<ChatStatus> {
   const res = await fetch('/api/chat/status', { signal })
@@ -82,6 +83,7 @@ export async function resetConversation(): Promise<void> {
   await fetch('/api/chat/reset', { method: 'POST' })
 }
 
-export async function signOut(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST' })
-}
+// TODO(linkedin-sign-in):
+// export async function signOut(): Promise<void> {
+//   await fetch('/api/auth/logout', { method: 'POST' })
+// }

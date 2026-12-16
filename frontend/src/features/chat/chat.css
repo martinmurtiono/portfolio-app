@@ -9,7 +9,25 @@
   max-width: 62ch;
   line-height: 1.6;
 }
+.chat__privacy {
+  margin-top: -0.25rem;
+  font-size: 0.85rem;
+  color: #8a8680;
 
+  a {
+    color: var(--text-h);
+    text-underline-offset: 0.2em;
+  }
+  a:hover {
+    color: var(--accent);
+  }
+  a:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* TODO(linkedin-sign-in): only shown after coming back from LinkedIn sign-in. */
 .chat__notice {
   padding: 0.6rem 0.9rem;
   border-left: 2px solid var(--accent);
@@ -66,7 +84,7 @@
 .chat__pending {
   font-family: var(--mono);
   font-size: 0.85rem;
-  color: #6b6862;
+  color: #8a8680; /* ≥ 4.5:1 on black (WCAG 1.4.3) */
 }
 
 .chat__error {
@@ -151,7 +169,7 @@
   caret-color: var(--accent);
 
   &::placeholder {
-    color: #5a5853;
+    color: #85817a; /* ≥ 4.5:1 on black (WCAG 1.4.3) */
   }
   &:disabled {
     cursor: not-allowed;
@@ -202,7 +220,7 @@
   gap: 0.25rem 0.5rem;
   font-family: var(--mono);
   font-size: 0.78rem;
-  color: #6b6862;
+  color: #8a8680; /* ≥ 4.5:1 on black (WCAG 1.4.3) */
 }
 
 .chat__used {
@@ -213,6 +231,7 @@
   color: #3a3936;
 }
 
+/* TODO(linkedin-sign-in): the "Sign in with LinkedIn" link.
 .chat__signin {
   display: inline-flex;
   align-items: center;
@@ -229,6 +248,7 @@
     align-self: center;
   }
 }
+*/
 
 .chat__link {
   padding: 0;
@@ -287,21 +307,11 @@
 .ask-fab__prompt {
   color: var(--accent);
 }
-/* Phones: the tabs and command bar fill the bottom of every page, so the button sits above them, as just ">_". */
-@media (max-width: 640px) {
+/* Phones and short screens (zoomed in, landscape): no floating button. The tabs and command bar already fill the
+   bottom of every page, the button would cover them, and the Ask tab is among them. */
+@media (max-width: 640px), (max-height: 560px) {
   .ask-fab {
-    right: 0.9rem;
-    bottom: calc(9.5rem + env(safe-area-inset-bottom));
-    padding: 0.7rem 0.8rem;
-    font-size: 0.95rem;
-  }
-  .ask-fab__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    display: none;
   }
 }
 @keyframes ask-fab-in {

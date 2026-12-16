@@ -30,6 +30,35 @@
   padding: clamp(1rem, 6vh, 4rem) 0 1rem;
 }
 
+.section__more {
+  visibility: hidden;
+  margin: 2.5rem 0 0.5rem;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #8a8680;
+
+  &.is-shown {
+    visibility: visible;
+  }
+}
+.section__more-arrow {
+  display: inline-block;
+  color: var(--accent);
+}
+.section__more-touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .section__more-pointer {
+    display: none;
+  }
+  .section__more-touch {
+    display: inline;
+  }
+}
+
 .section__bottom {
   display: grid;
   gap: 0.9rem;

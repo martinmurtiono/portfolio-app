@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ask, ChatHttpError, fetchStatus, resetConversation, signOut as apiSignOut, type ChatStatus } from './chatApi'
+import { ask, ChatHttpError, fetchStatus, resetConversation, type ChatStatus } from './chatApi'
+// import { signOut as apiSignOut } from './chatApi' // TODO(linkedin-sign-in)
 
 export type Exchange = {
   id: number
@@ -90,11 +91,12 @@ export function useChat() {
     await resetConversation().catch(() => {})
   }, [])
 
-  const signOut = useCallback(async () => {
-    await apiSignOut().catch(() => {})
-    setExchanges([])
-    await refresh()
-  }, [refresh])
+  // TODO(linkedin-sign-in):
+  // const signOut = useCallback(async () => {
+  //   await apiSignOut().catch(() => {})
+  //   setExchanges([])
+  //   await refresh()
+  // }, [refresh])
 
-  return { status, statusFailed, exchanges, busy, send, reset, signOut }
+  return { status, statusFailed, exchanges, busy, send, reset } // TODO(linkedin-sign-in): signOut
 }
