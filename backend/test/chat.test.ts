@@ -171,7 +171,7 @@ describe('chat API', () => {
   test('status before asking', async () => {
     const body = await status('10.0.0.9')
     assert.equal(body.available, true)
-    assert.equal(body.remaining, 5)
+    assert.equal(body.remaining, 10)
     // assert.equal(body.signedIn, false) // TODO(linkedin-sign-in)
     assert.equal('signedIn' in body, false)
   })
@@ -194,7 +194,7 @@ describe('chat API', () => {
       { event: 'queued', data: { ahead: 0 } },
       { event: 'token', data: { text: 'Martin lifts ' } },
       { event: 'token', data: { text: 'weights.' } },
-      { event: 'done', data: { remaining: 4, limit: 5 } },
+      { event: 'done', data: { remaining: 9, limit: 10 } },
     ])
     assert.deepEqual(rag.requests, [{ auth: `Bearer ${KEY}`, body: { question: 'What does Martin do for fun?', history: [] } }])
   })
@@ -222,21 +222,21 @@ describe('chat API', () => {
     const cookie = (first.headers.get('set-cookie') ?? '').split(';')[0]
     const events = parseSse(await first.text())
     assert.equal(answerOf(events), 'I only answer questions about Martin.')
-    assert.deepEqual(events.at(-1), { event: 'done', data: { remaining: 4, limit: 5 } })
+    assert.deepEqual(events.at(-1), { event: 'done', data: { remaining: 9, limit: 10 } })
     await (await ask('And Spain?', { ip: '10.0.0.3', cookie })).text()
     assert.deepEqual(rag.requests[1].body.history, [])
   })
 
-  test('the 6th question of the day is refused with 429, without asking rag-chatbot', async () => {
+  test('the 11th question of the day is refused with 429, without asking rag-chatbot', async () => {
     const ip = '10.0.0.5'
-    for (let i = 0; i < 5; i++) await (await ask('Does Martin lift weights?', { ip })).text()
+    for (let i = 0; i < 10; i++) await (await ask('Does Martin lift weights?', { ip })).text()
     const res = await ask('Does Martin lift weights?', { ip })
     assert.equal(res.status, 429)
     const body = (await res.json()) as Record<string, unknown>
     assert.equal(body.error, 'limit')
     assert.equal(body.remaining, 0)
     assert.ok(Date.parse(String(body.resetsAt)) > Date.now())
-    assert.equal(rag.requests.length, 5)
+    assert.equal(rag.requests.length, 10)
   })
 
   test('rejects other origins, empty and overlong questions', async () => {
@@ -250,7 +250,7 @@ describe('chat API', () => {
     rag.respond = () => ({ events: [['error', { error: 'busy', message: 'Lots of people are asking right now. Try again in a minute.' }]] })
     const events = parseSse(await (await ask('Does Martin lift weights?', { ip: '10.0.1.1' })).text())
     assert.deepEqual(events.at(-1), { event: 'error', data: { error: 'busy', message: 'Lots of people are asking right now. Try again in a minute.' } })
-    assert.equal((await status('10.0.1.1')).remaining, 5)
+    assert.equal((await status('10.0.1.1')).remaining, 10)
   })
 
   test('rag-chatbot failing (500, cut-off stream) is "unavailable" and not counted', async () => {
@@ -260,7 +260,7 @@ describe('chat API', () => {
     rag.respond = () => ({ events: [['token', { text: 'Martin li' }]] }) // ends without done
     events = parseSse(await (await ask('Does Martin lift weights?', { ip: '10.0.1.2' })).text())
     assert.equal(events.at(-1)!.data.error, 'unavailable')
-    assert.equal((await status('10.0.1.2')).remaining, 5)
+    assert.equal((await status('10.0.1.2')).remaining, 10)
   })
 
   test('not ready: 503 without counting; available again once it is', async () => {
@@ -271,24 +271,24 @@ describe('chat API', () => {
     rag.ready = true
     await chat.checkRag()
     assert.equal((await status('10.0.1.3')).available, true)
-    assert.equal((await status('10.0.1.3')).remaining, 5)
+    assert.equal((await status('10.0.1.3')).remaining, 10)
   })
 
-  test('CHAT_UNLIMITED: past 5 questions, no 429, and status says unlimited', async () => {
+  test('CHAT_UNLIMITED: past the daily limit, no 429, and status says unlimited', async () => {
     const url = `http://127.0.0.1:${(ragServer.address() as AddressInfo).port}`
     const cfg = { ...config, chat: { ...config.chat, dbPath: ':memory:', unlimited: true } }
     const open = new ChatService(cfg.chat, 's', { rag: new RagClient(url, KEY), log: () => {} })
     await open.checkRag()
     const openApp = createApp(createDeps(cfg, open))
     const headers = { 'Content-Type': 'application/json', Origin: 'http://localhost:8080', Host: 'localhost:8080', 'X-Forwarded-For': '10.0.2.1' }
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 12; i++) {
       const res = await openApp.request('/api/chat/ask', { method: 'POST', headers, body: JSON.stringify({ question: 'Does Martin lift?' }) })
       assert.equal(res.status, 200)
-      assert.deepEqual(parseSse(await res.text()).at(-1), { event: 'done', data: { remaining: 5, limit: 5 } })
+      assert.deepEqual(parseSse(await res.text()).at(-1), { event: 'done', data: { remaining: 10, limit: 10 } })
     }
     const body = (await (await openApp.request('/api/chat/status', { headers })).json()) as Record<string, unknown>
     assert.equal(body.unlimited, true)
-    assert.equal(body.remaining, 5)
+    assert.equal(body.remaining, 10)
     // The normal app says it isn't.
     assert.equal((await status('10.0.2.1')).unlimited, false)
     open.stop()

@@ -51,7 +51,7 @@ BAAI/bge-small-en-v1.5, BAAI/bge-reranker-v2-m3 and Qwen2.5-3B-Instruct, in llam
 **who may ask and how often**, keeps each visitor's conversation, and relays the answer.
 
 ```
-browser ─▶ /api/chat/ask ─▶ backend: same-origin check, quota (5/day anonymous, 20/day with LinkedIn),
+browser ─▶ /api/chat/ask ─▶ backend: same-origin check, quota (10/day anonymous, 20/day with LinkedIn),
                                      conversation so far (last 2 turns, kept server-side)
                          ─▶ rag-chatbot POST /v1/answer { question, history }   (Bearer RAG_API_KEY)
                               hybrid retrieval (bge-small dense + BM25, RRF) ─▶ reranking + relevance gate

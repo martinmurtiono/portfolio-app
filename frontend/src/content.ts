@@ -16,7 +16,7 @@ export const profile: Profile = {
   lastName: 'Murtiono',
   role: 'Software Engineer',
   location: 'Austin, TX',
-  bio: 'I design and build reliable, fast software end to end — from backend systems and APIs to interfaces people actually enjoy using.',
+  bio: "I'm a software engineer who likes making tools that help people. I graduated from the University of Texas at Austin, interning at companies such as Indeed and VMware. I've worked on web apps, backend services, cloud infrastructure, and internal tools.",
   links: [
     { label: 'GitHub', href: 'https://github.com/martinmurtiono', icon: 'github' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/martin-murtiono-a95291182/', icon: 'linkedin' }
@@ -147,8 +147,8 @@ export const tabs = [
 export const suggestedQuestions = [
   'What does Martin do?',
   'What has he built?',
-  'What are his strongest skills?',
-  'What does he do outside work?',
+  'What is his professional experience?',
+  'What are his hobbies?',
 ]
 
 export type Tab = (typeof tabs)[number]

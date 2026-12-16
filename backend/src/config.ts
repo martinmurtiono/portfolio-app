@@ -56,7 +56,7 @@ export const config = {
     /** SQLite: the question counts (and a generated secret, if SESSION_SECRET is unset). */
     dbPath: str('CHAT_DB_PATH', fileURLToPath(new URL('../data/chat.db', import.meta.url))),
     /** Questions a day: anonymous visitors (per browser and per IP), and visitors signed in with LinkedIn. */
-    anonLimit: int('CHAT_ANON_LIMIT', 5),
+    anonLimit: int('CHAT_ANON_LIMIT', 10),
     signedInLimit: int('CHAT_SIGNED_IN_LIMIT', 20),
     /** Questions a day for the whole site. */
     dailyCap: int('CHAT_DAILY_CAP', 500),
