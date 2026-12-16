@@ -181,3 +181,6 @@ AGENTS.md
 test-results/
 playwright-report/
 blob-report/
+
+# Chatbot: the local database (question counts)
+backend/data/

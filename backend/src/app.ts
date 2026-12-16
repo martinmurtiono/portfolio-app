@@ -1,13 +1,29 @@
 import { Hono } from 'hono'
+import { LinkedInAuth } from './auth/linkedin.ts'
+import { authRoutes } from './auth/routes.ts'
+import { chatRoutes } from './chat/routes.ts'
+import { ChatService } from './chat/service.ts'
 import { config as defaultConfig, type Config } from './config.ts'
 import { Orchestrator, OrchestratorError } from './emulator/orchestrator.ts'
 import { emulatorRoutes } from './emulator/routes.ts'
 import { EmulatorSessions } from './emulator/sessions.ts'
 
-export type AppDeps = { config: Config; orchestrator: Orchestrator; sessions: EmulatorSessions }
+export type AppDeps = {
+  config: Config
+  orchestrator: Orchestrator
+  sessions: EmulatorSessions
+  chat: ChatService
+  linkedin: LinkedInAuth
+}
 
-export function createDeps(config: Config = defaultConfig): AppDeps {
-  return { config, orchestrator: new Orchestrator(config.orchestratorUrl), sessions: new EmulatorSessions() }
+export function createDeps(config: Config = defaultConfig, chat?: ChatService): AppDeps {
+  return {
+    config,
+    orchestrator: new Orchestrator(config.orchestratorUrl),
+    sessions: new EmulatorSessions(),
+    chat: chat ?? new ChatService(config.chat, config.sessionSecret),
+    linkedin: new LinkedInAuth({ ...config.linkedin, redirectUri: `${config.publicOrigin}/api/auth/linkedin/callback` }),
+  }
 }
 
 /**
@@ -16,9 +32,12 @@ export function createDeps(config: Config = defaultConfig): AppDeps {
  */
 export function createApp(deps: AppDeps = createDeps()) {
   const app = new Hono().basePath('/api')
+  const secret = () => deps.chat.secret()
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
   app.route('/emulator', emulatorRoutes(deps))
+  app.route('/chat', chatRoutes({ config: deps.config, chat: deps.chat, linkedinEnabled: deps.linkedin.enabled }))
+  app.route('/auth', authRoutes({ config: deps.config, linkedin: deps.linkedin, secret }))
 
   app.notFound((c) => c.json({ error: 'not found' }, 404))
   app.onError((err, c) => {

@@ -76,7 +76,17 @@ export const tabs = [
   { id: 'projects', label: 'Projects' },
   { id: 'experience', label: 'Experience' },
   { id: 'skills', label: 'Skills' },
+  // The chatbot (features/chat): answers questions about you from your documents (../rag-chatbot/knowledge/).
+  { id: 'ask', label: 'Ask' },
 ] as const
+
+/** Questions the chat page suggests before the first one is asked. */
+export const suggestedQuestions = [
+  'What does Martin do?',
+  'What has he built?',
+  'What are his strongest skills?',
+  'What does he do outside work?',
+]
 
 export type Tab = (typeof tabs)[number]
 export type TabId = Tab['id']

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { pages, type Tab, type TabId } from '../../content'
+import { AskSection } from '../chat/AskSection'
 import { CommandBar } from '../navigation/CommandBar'
 import { Tabs } from '../navigation/Tabs'
 import { ExperienceSection } from './ExperienceSection'
@@ -11,6 +12,7 @@ const CONTENT: Record<TabId, ComponentType> = {
   projects: ProjectsSection,
   experience: ExperienceSection,
   skills: SkillsSection,
+  ask: AskSection,
 }
 
 type Props = {

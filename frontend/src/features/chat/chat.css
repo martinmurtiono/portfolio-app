@@ -1,0 +1,320 @@
+/* The "Ask" page: a terminal-style chat. */
+.chat {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 760px;
+}
+
+.chat__intro {
+  max-width: 62ch;
+  line-height: 1.6;
+}
+
+.chat__notice {
+  padding: 0.6rem 0.9rem;
+  border-left: 2px solid var(--accent);
+  background: #0d0d0d;
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.chat__log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.5rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.chat__exchange {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.chat__q {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.chat__prompt {
+  color: var(--accent);
+  font-family: var(--mono);
+}
+
+.chat__a {
+  padding-left: 1rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+
+  &.is-error {
+    border-left-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  p + p {
+    margin-top: 0.5rem;
+  }
+}
+
+.chat__pending {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: #6b6862;
+}
+
+.chat__error {
+  font-size: 0.9rem;
+  color: var(--text-h);
+}
+
+.chat__caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--accent);
+  animation: chat-caret 1.05s steps(1) infinite;
+}
+@keyframes chat-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.chat__suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chat__suggestion {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0d0d0d;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--accent);
+  }
+  &:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.chat__form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+  border-radius: 10px;
+  background: rgba(14, 14, 14, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s;
+
+  &:focus-within:not(:has(:disabled)) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+
+.chat__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 0.95rem; /* ≥ 16px on phones would avoid iOS zoom; see the media query below */
+  caret-color: var(--accent);
+
+  &::placeholder {
+    color: #5a5853;
+  }
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.chat__send {
+  padding: 0.5rem 1.1rem;
+  border-radius: 7px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  &:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: transparent;
+    color: #5a5853;
+    cursor: default;
+  }
+}
+
+.chat__footer {
+  scroll-margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.chat__quota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: #6b6862;
+}
+
+.chat__used {
+  color: var(--text-h);
+}
+
+.chat__dot {
+  color: #3a3936;
+}
+
+.chat__signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-h);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+  }
+  svg {
+    align-self: center;
+  }
+}
+
+.chat__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a867f;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 640px) {
+  .chat__input {
+    font-size: 16px; /* iOS zooms into smaller inputs on focus */
+  }
+}
+
+/* "Ask about me": the shortcut to the chat page, floating on every other page. */
+.ask-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 14, 14, 0.75);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  animation: ask-fab-in 0.4s ease-out both;
+  transition: border-color 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--accent);
+  }
+  &:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+.ask-fab__prompt {
+  color: var(--accent);
+}
+/* Phones: the tabs and command bar fill the bottom of every page, so the button sits above them, as just ">_". */
+@media (max-width: 640px) {
+  .ask-fab {
+    right: 0.9rem;
+    bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    padding: 0.7rem 0.8rem;
+    font-size: 0.95rem;
+  }
+  .ask-fab__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@keyframes ask-fab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-fab {
+    animation: none;
+  }
+  .chat__caret {
+    animation: none;
+  }
+}

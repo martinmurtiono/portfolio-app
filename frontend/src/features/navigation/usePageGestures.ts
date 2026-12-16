@@ -22,6 +22,11 @@ function canScrollInside(target: EventTarget | null, dy: number) {
   return dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0
 }
 
+/** Keys typed into a text field are text, not navigation. */
+function isTyping(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))
+}
+
 /** Scrolling, swiping and paging keys (arrows, Page Up/Down, Space, Home/End) move one page at a time. */
 export function usePageGestures({ enabled, revealed, isIdle, go, step }: Options) {
   /** Moves a page; trackpad inertia right after a move (from any input) must not skip another page. */
@@ -51,6 +56,7 @@ export function usePageGestures({ enabled, revealed, isIdle, go, step }: Options
 
   const onKey = useEffectEvent((e: KeyboardEvent, gesture: Gesture) => {
     if (!revealed || !enabled || e.altKey || e.ctrlKey || e.metaKey) return
+    if (isTyping(e.target)) return // Space, Home and End belong to the text field (the chat's question box)
     const down = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)
     const up = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)
     if (down || up) {

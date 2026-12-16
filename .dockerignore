@@ -7,3 +7,5 @@
 **/Dockerfile
 docker-compose.yml
 .dockerignore
+# local settings and secrets never go into the build context
+**/.env

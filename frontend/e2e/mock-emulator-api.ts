@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { test as base, expect, type Page, type Route, type WebSocketRoute } from '@playwright/test'
+import { MockChatApi } from './mock-chat-api'
 
 /** The backend's session view (backend/src/emulator/routes.ts: EmulatorView). */
 export type SessionView = {
@@ -180,6 +181,8 @@ function pageSide() {
 
 type Fixtures = {
   emulator: MockEmulatorApi
+  /** The chat API (/api/chat, /api/auth), mocked in every test: every page asks for the chat's status. */
+  chat: MockChatApi
   /**
    * Console errors and failed requests. Checked after every test: it fails if any are left. A test that
    * provokes an error on purpose removes it with expectErrors().
@@ -206,6 +209,12 @@ export const test = base.extend<Fixtures>({
     const mock = await new MockEmulatorApi(page).install()
     await provide(mock)
   },
+  chat: [
+    async ({ page }, provide) => {
+      await provide(await new MockChatApi(page).install())
+    },
+    { auto: true },
+  ],
 })
 
 export { expect }
@@ -227,6 +236,17 @@ export async function openProjects(page: Page) {
     await expect(page.locator('.pages__page').nth(1)).not.toHaveAttribute('inert', { timeout: 1000 })
   }).toPass({ timeout: 15_000 })
   await page.waitForTimeout(900) // the slide between pages
+}
+
+/** Waits for the intro animation, then moves to the Ask (chat) page with the floating "Ask about me" button. */
+export async function openAsk(page: Page, path = '/') {
+  await page.goto(path)
+  const button = page.getByRole('button', { name: 'Ask about me' })
+  await expect(button).toBeVisible({ timeout: 15_000 })
+  await expect(async () => {
+    await button.click()
+    await expect(page.locator('#ask')).toBeInViewport({ timeout: 1500 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /**

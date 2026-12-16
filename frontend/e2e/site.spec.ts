@@ -5,7 +5,7 @@ test('home page loads with name and section tabs', async ({ page }) => {
   await expect(page).toHaveTitle(/Martin Murtiono/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Martin')
   const tabs = page.locator('.pages__page').first().locator('a.tab')
-  await expect(tabs).toHaveText([/projects/i, /experience/i, /skills/i])
+  await expect(tabs).toHaveText([/projects/i, /experience/i, /skills/i, /ask/i])
 })
 
 test('projects page lists GorillaLifts with a Try it out button', async ({ page }) => {

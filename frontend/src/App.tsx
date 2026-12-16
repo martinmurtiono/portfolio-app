@@ -1,5 +1,7 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
 import { pages, projectSlug, tabs } from './content'
+import { ASK_PAGE, AskButton } from './features/chat/AskButton'
+import { openedAtAsk } from './features/chat/askRoute'
 import { useDemoRoute } from './features/demo/useDemoRoute'
 import { Hero } from './features/hero/Hero'
 import { NavActionsContext, NavStateContext } from './features/navigation/NavContext'
@@ -21,6 +23,13 @@ export default function App() {
   const { page, typed, hint, revealed, go, setHint, reveal, pageRefFor } = nav
   const navState = useMemo(() => ({ page, typed, hint }), [page, typed, hint])
   const navActions = useMemo(() => ({ go, setHint, openDemo }), [go, setHint, openDemo])
+
+  // Opened at /ask (or back from LinkedIn sign-in): go to the chat page once the intro is done.
+  useEffect(() => {
+    if (!revealed || !openedAtAsk) return
+    history.replaceState(null, '', '/')
+    go(ASK_PAGE)
+  }, [revealed, go])
 
   return (
     <NavActionsContext value={navActions}>
@@ -44,6 +53,7 @@ export default function App() {
         <p className="visually-hidden" aria-live="polite">
           {revealed && page > 0 ? `${pages[page].label} section` : ''}
         </p>
+        {revealed && demo === null && page !== ASK_PAGE && <AskButton />}
         {demo && (
           <Suspense fallback={null}>
             <DemoScreen key={projectSlug(demo)} project={demo} onClose={closeDemo} />

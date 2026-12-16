@@ -21,6 +21,7 @@ services:
     image: portfolio-backend
     container_name: portfolio-backend
     restart: unless-stopped
+    # Settings (see backend/.env.example). The environment below wins over it for the keys it sets.
     env_file:
       - path: backend/.env
         required: false
@@ -29,5 +30,14 @@ services:
       # The emulator orchestrator (../emulator-orchestrator) on this host, for the live demo. Only the backend
       # talks to it; set TRUSTED_PROXY_HOPS=1 there (the backend tells it each visitor's IP).
       ORCHESTRATOR_URL: ${ORCHESTRATOR_URL:-http://host.docker.internal:8090}
+      # The chatbot: question counts in the chat-data volume; answers from rag-chatbot (../rag-chatbot) on this
+      # host, which holds the documents and the models. Its API key goes in backend/.env as RAG_API_KEY.
+      CHAT_DB_PATH: /data/chat.db
+      RAG_URL: ${RAG_URL:-http://host.docker.internal:8095}
+    volumes:
+      - chat-data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+volumes:
+  chat-data:
