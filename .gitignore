@@ -176,3 +176,11 @@ dist-ssr
 
 # Local agent instructions
 AGENTS.md
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Chatbot: the local database (question counts)
+backend/data/
